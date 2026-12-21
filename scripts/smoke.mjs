@@ -1,0 +1,224 @@
+// Test de bout en bout : parcours réels dans le navigateur, sur téléphone, ordinateur et tablette.
+// À lancer après `npm run build` :  npm run smoke
+import { createRequire } from 'node:module'
+import { preview } from 'vite'
+import { demoState } from './fixtures.mjs'
+
+const { chromium } = createRequire(import.meta.url)('playwright')
+const PORT = 4174
+const BASE = `http://localhost:${PORT}/Dashboard_perso/`
+const NOW = new Date('2026-12-21T10:30:00+01:00')
+const results = []
+const errors = []
+
+const visible = (locator, timeout = 4000) => locator.first().waitFor({ state: 'visible', timeout })
+const hidden = (locator, timeout = 4000) => locator.first().waitFor({ state: 'hidden', timeout })
+function check(condition, message) {
+  if (!condition) throw new Error(message)
+}
+// Les raccourcis s'activent juste après l'affichage de la page : une touche pressée aussitôt
+// après la navigation peut arriver trop tôt. On la represse tant que son effet n'est pas constaté.
+async function shortcut(page, key, effect) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await page.keyboard.press(key)
+    if (await effect().then(() => true, () => false)) return
+  }
+  throw new Error(`le raccourci « ${key} » reste sans effet`)
+}
+async function step(name, fn) {
+  try {
+    await fn()
+    results.push([true, name])
+  } catch (e) {
+    results.push([false, name, e.message.split('\n')[0]])
+  }
+}
+
+async function open(browser, device, { seed } = {}) {
+  const ctx = await browser.newContext({ ...device, locale: 'fr-FR', timezoneId: 'Europe/Paris' })
+  await ctx.clock.setFixedTime(NOW)
+  if (seed) await ctx.addInitScript(([s]) => localStorage.getItem('dashboard:v1') || localStorage.setItem('dashboard:v1', JSON.stringify(s)), [seed])
+  const page = await ctx.newPage()
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('dialog', (d) => d.accept()) // confirmations (abandonner, supprimer)
+  await page.goto(BASE)
+  return { ctx, page }
+}
+
+const server = await preview({ preview: { port: PORT, strictPort: true }, logLevel: 'silent' })
+const browser = await chromium.launch()
+try {
+  // ——— iPhone, premier lancement (aucune donnée) ———
+  const { ctx: phoneCtx, page } = await open(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+  const tab = (name) => page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name })
+
+  await step('iPhone : format téléphone détecté', async () => {
+    await page.waitForFunction(() => document.documentElement.dataset.form === 'phone')
+  })
+  await step('accueil : salutation sans prénom, lien pour l’ajouter', async () => {
+    check((await page.getByRole('heading', { level: 1 }).textContent()).includes('Bonjour'), 'salutation absente')
+    await visible(page.getByRole('link', { name: 'Ajouter ton prénom' }))
+  })
+  await step('réglages : le prénom apparaît sur l’accueil', async () => {
+    await page.getByRole('link', { name: 'Ajouter ton prénom' }).click()
+    await page.getByLabel('Prénom').fill('Valentin')
+    await page.getByLabel('Prénom').press('Enter')
+    await tab('Accueil').click()
+    await visible(page.getByRole('heading', { level: 1, name: /Valentin/ }))
+  })
+  await step('cuisine : créer une recette, elle s’ouvre en plein écran', async () => {
+    await tab('Cuisine').click()
+    await page.getByRole('button', { name: 'Ajouter une recette' }).click()
+    await page.getByLabel('Nom').fill('Gratin dauphinois')
+    await page.getByLabel('Ingrédients').fill('1 kg de pommes de terre\n50 cl de crème entière\nPour finir :\n30 g de beurre')
+    await page.getByLabel('Étapes').fill('Préchauffer le four.\nÉmincer les pommes de terre.')
+    await page.getByRole('button', { name: 'Enregistrer' }).click()
+    await visible(page.getByRole('dialog', { name: 'Gratin dauphinois' }).getByRole('heading', { level: 1, name: 'Gratin dauphinois' }))
+  })
+  await step('recette : un ingrédient touché est barré, l’intertitre n’est pas une étape', async () => {
+    const item = page.getByRole('button', { name: '1 kg de pommes de terre' })
+    await item.click()
+    check((await item.getAttribute('aria-pressed')) === 'true', 'ingrédient non barré')
+    check((await page.getByRole('button', { name: 'Pour finir' }).count()) === 0, 'intertitre cliquable')
+  })
+  await step('recette : fermer ramène au carnet', async () => {
+    await page.getByRole('button', { name: 'Fermer la recette' }).click()
+    await hidden(page.getByRole('dialog', { name: 'Gratin dauphinois' }))
+    await visible(page.getByRole('button', { name: /Gratin dauphinois/ }))
+  })
+  await step('recette : un nom déjà pris (accents, majuscules) est refusé', async () => {
+    await page.getByRole('button', { name: 'Nouvelle recette' }).click()
+    await page.getByLabel('Nom').fill('gratin  Dauphinois')
+    await visible(page.getByText("Une recette s'appelle déjà « Gratin dauphinois »"))
+    check(await page.getByRole('button', { name: 'Enregistrer' }).isDisabled(), 'enregistrement possible')
+    await page.getByRole('button', { name: 'Annuler' }).click()
+    await hidden(page.getByRole('dialog', { name: 'Nouvelle recette' }))
+  })
+  await step('repas : l’autocomplétion relie le plat à la recette', async () => {
+    await page.getByRole('radio', { name: 'Repas de la semaine' }).click()
+    await page.getByRole('button', { name: 'Ajouter un plat au midi, lundi 21 décembre' }).click()
+    const input = page.getByRole('combobox', { name: /Plat du midi, lundi 21 décembre/ })
+    await input.fill('grat')
+    await visible(page.getByRole('option', { name: /Gratin dauphinois/ }))
+    await input.press('Enter')
+    await visible(page.getByRole('button', { name: 'Gratin dauphinois' }).and(page.locator('[title="Ouvrir la recette"]')))
+  })
+  await step('repas : un plat hors carnet reste en texte libre', async () => {
+    const input = page.getByRole('combobox', { name: /Plat du midi, lundi 21 décembre/ })
+    await input.fill('Pique-nique')
+    await visible(page.getByRole('option', { name: /Ajouter « Pique-nique »/ }))
+    await input.press('Enter')
+    await visible(page.locator('[title="Créer cette recette dans le carnet"]', { hasText: 'Pique-nique' }))
+    await input.press('Escape')
+    await hidden(input)
+  })
+  await step('repas : toucher un plat relié ouvre la recette', async () => {
+    await page.locator('[title="Ouvrir la recette"]', { hasText: 'Gratin dauphinois' }).click()
+    await visible(page.getByRole('dialog', { name: 'Gratin dauphinois' }))
+    await page.getByRole('button', { name: 'Fermer la recette' }).click()
+    await visible(page.getByRole('radio', { name: 'Repas de la semaine', checked: true }))
+  })
+  await step('rappels : ajout rapide puis case cochée', async () => {
+    await tab('Rappels').click()
+    await page.getByLabel('Nouveau rappel').fill('Appeler le garage')
+    await page.getByLabel('Nouveau rappel').press('Enter')
+    const box = page.getByRole('checkbox', { name: 'Marquer « Appeler le garage » comme fait' })
+    await box.click()
+    check((await box.getAttribute('aria-checked')) === 'true', 'rappel non coché')
+  })
+  await step('agenda : créer un événement depuis le bouton flottant', async () => {
+    await tab('Agenda').click()
+    await page.getByRole('button', { name: 'Nouvel événement' }).click()
+    await page.getByRole('dialog', { name: 'Nouvel événement' }).getByLabel('Titre').fill('Dentiste')
+    await page.getByRole('button', { name: 'Enregistrer' }).click()
+    await hidden(page.getByRole('dialog', { name: 'Nouvel événement' }))
+    await visible(page.getByText('Dentiste'))
+  })
+  await step('agenda : en vue mois, la case du jour annonce sa date et son contenu', async () => {
+    await page.goto(`${BASE}#/agenda?vue=mois`)
+    await visible(page.getByRole('button', { name: /^Lundi 21 décembre, aujourd'hui, 1 événement\b/ }))
+  })
+  await step('objectifs : créer un objectif avec un jalon', async () => {
+    await tab('Objectifs').click()
+    await page.getByRole('button', { name: 'Fixer un objectif' }).click()
+    await page.getByLabel('Objectif', { exact: true }).fill('Courir un semi-marathon')
+    await page.getByRole('button', { name: 'Ajouter un jalon' }).click()
+    await page.getByLabel('Jalon 1', { exact: true }).fill('Courir 10 km')
+    await page.getByRole('button', { name: 'Enregistrer' }).click()
+    await visible(page.getByRole('button', { name: /Courir un semi-marathon/ }))
+  })
+  await step('thèmes : choisir « Forêt nacrée » passe l’app en sombre', async () => {
+    await tab('Accueil').click()
+    await page.getByRole('button', { name: 'Thèmes' }).click()
+    await page.getByRole('button', { name: /Forêt nacrée/ }).click()
+    await page.waitForFunction(() => document.documentElement.dataset.theme === 'foret' && document.documentElement.dataset.mode === 'dark')
+  })
+  await step('données et thème conservés après rechargement', async () => {
+    await page.goto(`${BASE}#/cuisine`)
+    await page.reload()
+    await visible(page.getByRole('button', { name: /Gratin dauphinois/ }))
+    check((await page.evaluate(() => document.documentElement.dataset.theme)) === 'foret', 'thème perdu')
+  })
+  await phoneCtx.close()
+
+  // ——— Mac, avec des données ———
+  const { ctx: macCtx, page: mac } = await open(browser, { viewport: { width: 1440, height: 900 } }, { seed: demoState() })
+  await step('Mac : format ordinateur détecté', async () => {
+    await mac.waitForFunction(() => document.documentElement.dataset.form === 'desktop')
+  })
+  await step('Mac : « n » ouvre un nouvel événement, Échap le ferme', async () => {
+    await mac.goto(`${BASE}#/agenda`)
+    await shortcut(mac, 'n', () => visible(mac.getByRole('dialog', { name: 'Nouvel événement' }), 1500))
+    await mac.keyboard.press('Escape')
+    await hidden(mac.getByRole('dialog', { name: 'Nouvel événement' }))
+  })
+  await step('Mac : la vue mois annonce chaque date en toutes lettres', async () => {
+    await mac.goto(`${BASE}#/agenda?vue=mois`)
+    await visible(mac.getByRole('button', { name: /^Lundi 21 décembre, aujourd'hui, \d+ événements?, \d+ rappels?$/ }))
+    await visible(mac.getByRole('button', { name: 'Mardi 29 décembre, rien de prévu', exact: true }))
+  })
+  await step('Mac : « / » cherche dans les recettes et les ingrédients', async () => {
+    await mac.goto(`${BASE}#/cuisine`)
+    await shortcut(mac, '/', () => mac.waitForFunction(() => document.activeElement?.type === 'search', null, { timeout: 500 }))
+    await mac.keyboard.type('crème')
+    await visible(mac.getByRole('button', { name: /Gratin dauphinois/ })) // par un ingrédient
+    await visible(mac.getByRole('button', { name: /Crème brûlée/ })) // par le nom
+    check((await mac.getByRole('button', { name: /Quiche lorraine/ }).count()) === 0, 'filtre inactif')
+  })
+  await step('Mac : Échap ferme une recette ouverte', async () => {
+    await mac.getByRole('button', { name: /Gratin dauphinois/ }).click()
+    await visible(mac.getByRole('dialog', { name: 'Gratin dauphinois' }))
+    await mac.keyboard.press('Escape')
+    await hidden(mac.getByRole('dialog', { name: 'Gratin dauphinois' }))
+  })
+  await step('Mac : les raccourcis sont ignorés pendant la saisie', async () => {
+    await mac.goto(`${BASE}#/rappels`)
+    await mac.getByLabel('Nouveau rappel').fill('n')
+    check((await mac.getByRole('dialog').count()) === 0, 'raccourci déclenché pendant la saisie')
+  })
+  await macCtx.close()
+
+  // ——— iPad ———
+  for (const [label, viewport, orient] of [
+    ['portrait', { width: 834, height: 1194 }, 'portrait'],
+    ['paysage', { width: 1194, height: 834 }, 'landscape'],
+  ]) {
+    const { ctx, page: pad } = await open(browser, { viewport, isMobile: true, hasTouch: true }, { seed: demoState() })
+    await step(`iPad en ${label} : format tablette`, async () => {
+      await pad.waitForFunction(
+        (o) => document.documentElement.dataset.form === 'tablet' && document.documentElement.dataset.orient === o,
+        orient,
+      )
+    })
+    await ctx.close()
+  }
+} finally {
+  await browser.close()
+  await server.close()
+}
+
+for (const [ok, name, why] of results) console.log(`${ok ? 'ok    ' : 'ÉCHEC '} ${name}${why ? `\n         ${why}` : ''}`)
+if (errors.length) console.log(`Erreurs JavaScript :\n${errors.join('\n')}`)
+const failed = results.filter(([ok]) => !ok).length + errors.length
+console.log(failed ? `\n${failed} problème(s).` : `\n${results.length} vérifications réussies.`)
+process.exit(failed ? 1 : 0)

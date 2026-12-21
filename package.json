@@ -1,16 +1,21 @@
 {
   "name": "dashboard-perso",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
     "lint": "oxlint src",
-    "screenshots": "node scripts/screenshots.mjs"
+    "screenshots": "node scripts/screenshots.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/bodoni-moda": "^5.3.1",
+    "@fontsource-variable/hanken-grotesk": "^5.3.1",
     "firebase": "^13.5.1",
     "lucide-react": "^1.94.0",
     "react": "^19.3.1",
@@ -22,6 +27,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "oxlint": "^1.98.0",
     "tailwindcss": "^4.3.5",
-    "vite": "^8.4.4"
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
   }
 }

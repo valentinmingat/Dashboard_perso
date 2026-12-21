@@ -1,28 +1,31 @@
 import { Cloud, CloudOff, HardDrive, RefreshCw } from 'lucide-react'
 import { useStore } from '../store/StoreProvider'
 import { isFirebaseConfigured } from '../lib/firebaseConfig'
-import { navigate } from '../lib/useHashRoute'
 
-const states = {
-  local: { icon: HardDrive, label: 'Local', cls: 'text-slate-600 dark:text-slate-400' },
-  syncing: { icon: RefreshCw, label: 'Synchro…', cls: 'text-indigo-700 dark:text-indigo-300' },
-  synced: { icon: Cloud, label: 'Synchronisé', cls: 'text-emerald-700 dark:text-emerald-300' },
-  error: { icon: CloudOff, label: 'Erreur de synchro', cls: 'text-red-700 dark:text-red-300' },
+const STATES = {
+  local: { icon: HardDrive, label: 'Sur cet appareil', cls: 'text-muted' },
+  syncing: { icon: RefreshCw, label: 'Synchronisation…', cls: 'text-accent-ink' },
+  synced: { icon: Cloud, label: 'Synchronisé', cls: 'text-accent-ink' },
+  error: { icon: CloudOff, label: 'Synchro en erreur', cls: 'text-danger' },
 }
 
-export default function SyncBadge() {
-  const { sync } = useStore()
-  const s = states[sync.status] || states.local
-  const Icon = s.icon
+export default function SyncBadge({ compact = false }) {
+  const { sync, user } = useStore()
+  const state = STATES[sync.status] || STATES.local
+  const Icon = state.icon
+  const title =
+    sync.error ||
+    (!isFirebaseConfigured ? 'Synchronisation non configurée' : user ? state.label : 'Connecte-toi dans les réglages pour synchroniser')
   return (
-    <button
-      type="button"
-      onClick={() => navigate('settings')}
-      title={sync.error || (isFirebaseConfigured ? s.label : 'Synchronisation non configurée')}
-      className={`inline-flex min-h-9 items-center gap-1.5 rounded-full bg-slate-100 px-3 text-xs font-medium dark:bg-slate-800 ${s.cls}`}
+    <a
+      href="#/reglages"
+      title={title}
+      className={`inline-flex min-h-9 items-center gap-1.5 rounded-full text-xs font-semibold ${
+        compact ? 'size-11 justify-center' : 'px-1'
+      } ${state.cls}`}
     >
-      <Icon size={14} className={sync.status === 'syncing' ? 'animate-spin' : ''} aria-hidden />
-      {s.label}
-    </button>
+      <Icon size={15} aria-hidden className={sync.status === 'syncing' ? 'animate-spin' : ''} />
+      {compact ? <span className="sr-only">{state.label}</span> : state.label}
+    </a>
   )
 }

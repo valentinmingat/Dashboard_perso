@@ -1,17 +1,29 @@
 {
   "name": "Dashboard perso",
   "short_name": "Dashboard",
-  "description": "Mon tableau de bord personnel",
+  "description": "Agenda, rappels, objectifs et cuisine, au même endroit.",
   "lang": "fr",
   "start_url": "/Dashboard_perso/",
   "scope": "/Dashboard_perso/",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#0f172a",
-  "theme_color": "#0f172a",
+  "background_color": "#E8E1D3",
+  "theme_color": "#E8E1D3",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

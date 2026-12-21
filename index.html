@@ -4,16 +4,25 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Dashboard perso</title>
-    <meta name="description" content="Mon tableau de bord personnel" />
+    <meta name="description" content="Agenda, rappels, objectifs et cuisine, au même endroit." />
     <link rel="manifest" href="/Dashboard_perso/manifest.webmanifest" />
-    <link rel="icon" type="image/svg+xml" href="/Dashboard_perso/icons/icon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/Dashboard_perso/icons/favicon-32.png" />
     <link rel="apple-touch-icon" href="/Dashboard_perso/icons/apple-touch-icon.png" />
-    <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#E8E1D3" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Dashboard" />
+    <script>
+      // Thème enregistré posé avant le premier affichage (évite un flash de couleurs).
+      try {
+        var cached = JSON.parse(localStorage.getItem('dashboard:theme'))
+        if (cached) {
+          for (var name in cached.vars) document.documentElement.style.setProperty(name, cached.vars[name])
+          document.documentElement.dataset.mode = cached.mode
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
