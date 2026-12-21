@@ -22,8 +22,8 @@ export function ItemMark({ item, className = '' }) {
   )
 }
 
-// Liste des éléments d'une journée. `tone="panel"` dans le panneau inversé.
-export default function DayList({ items = [], onOpen, tone = 'default', empty }) {
+// Liste des éléments d'une journée. `tone="panel"` dans le panneau inversé ; `dense` : lignes resserrées.
+export default function DayList({ items = [], onOpen, tone = 'default', empty, dense = false }) {
   if (!items.length) {
     return empty ? <p className={`px-4 py-3 text-sm ${tone === 'panel' ? 'text-panel-muted' : 'text-muted'}`}>{empty}</p> : null
   }
@@ -37,7 +37,7 @@ export default function DayList({ items = [], onOpen, tone = 'default', empty })
             <button
               type="button"
               onClick={() => onOpen?.(item)}
-              className="flex w-full items-start gap-3 px-4 py-2.5 text-left transition-colors hover:bg-ink/4"
+              className={`flex w-full items-start gap-3 px-4 text-left transition-colors hover:bg-ink/4 ${dense ? 'py-1.5 leading-snug' : 'py-2.5'}`}
             >
               <span className={`w-12 shrink-0 pt-px text-sm tabular-nums ${muted}`}>{item.time || 'Journée'}</span>
               <ItemMark item={item} className={`mt-[0.2rem] ${item.type === 'event' ? '' : muted}`} />

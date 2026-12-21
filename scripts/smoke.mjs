@@ -60,6 +60,18 @@ async function shortcut(page, key, effect) {
   }
   throw new Error(`le raccourci « ${key} » reste sans effet`)
 }
+// Les intitulés des blocs de l'accueil, dans l'ordre de lecture.
+const blockOrder = (page) => page.locator('main h2').allTextContents()
+const HOME_ORDER = "Aujourd'hui | À venir | Objectifs | Au menu"
+// Page qui défile, et zones intérieures dont une partie reste cachée.
+const overflow = (page) =>
+  page.evaluate(() => ({
+    page: document.scrollingElement.scrollHeight - innerHeight,
+    hidden: [...document.querySelectorAll('main *')]
+      .filter((el) => /(auto|scroll)/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 1)
+      .map((el) => el.closest('section')?.getAttribute('aria-label') || el.closest('section')?.querySelector('h2')?.textContent),
+  }))
+
 async function step(name, fn) {
   try {
     await fn()
@@ -210,6 +222,10 @@ try {
   await step('agenda : créer un événement depuis le bouton flottant', async () => {
     await tab('Agenda').click()
     await page.getByRole('button', { name: 'Nouvel événement' }).click()
+    // Safari (WebKit) écrase le contenu d'une fenêtre à hauteur automatique si sa base flex vaut 0 :
+    // il ne resterait que le titre et les boutons. Le contenu doit partir de sa hauteur naturelle.
+    const basis = await page.evaluate(() => getComputedStyle(document.querySelector('dialog[open] > header + div')).flexBasis)
+    check(basis === 'auto', `contenu de la fenêtre en base flex ${basis} (écrasé dans Safari)`)
     await page.getByRole('dialog', { name: 'Nouvel événement' }).getByLabel('Titre').fill('Dentiste')
     await page.getByRole('button', { name: 'Enregistrer' }).click()
     await hidden(page.getByRole('dialog', { name: 'Nouvel événement' }))
@@ -290,11 +306,71 @@ try {
   await step('Mac : format ordinateur détecté', async () => {
     await mac.waitForFunction(() => document.documentElement.dataset.form === 'desktop')
   })
+  await step('Mac : l’accueil tient dans l’écran sans rien cacher (1440×780)', async () => {
+    await mac.setViewportSize({ width: 1440, height: 780 })
+    await visible(mac.getByRole('heading', { name: 'Au menu' }))
+    const m = await overflow(mac)
+    check(m.page <= 0, `la page défile de ${m.page} px`)
+    check(!m.hidden.length, `contenu caché dans : ${m.hidden.join(', ')}`)
+    await mac.setViewportSize({ width: 1440, height: 900 })
+  })
+  await step('Mac : accueil, la journée au centre et « À venir » dessous, les objectifs à droite et le menu dessous', async () => {
+    const box = async (name) => mac.getByRole('heading', { level: 2, name, exact: true }).boundingBox()
+    const [today, next, goals, menu] = await Promise.all(["Aujourd'hui", 'À venir', 'Objectifs', 'Au menu'].map(box))
+    check(today.x < goals.x, 'la journée n’est pas à gauche des objectifs')
+    check(next.y > today.y && Math.abs(next.x - today.x) < 40, '« À venir » n’est pas sous la journée')
+    check(menu.y > goals.y && Math.abs(menu.x - goals.x) < 40, '« Au menu » n’est pas sous les objectifs')
+  })
+  await step('Mac : accueil, la date seule sous la salutation', async () => {
+    await visible(mac.getByText('Lundi 21 décembre, semaine 52', { exact: true }))
+    check((await mac.getByText('Nous sommes le', { exact: false }).count()) === 0, '« Nous sommes le » encore affiché')
+    check((await mac.getByText('au même endroit', { exact: false }).count()) === 0, 'sous-titre du menu encore affiché')
+  })
+  await step('Mac : accueil, les deux objectifs dont l’échéance est la plus proche', async () => {
+    const titles = await mac.locator('main article').evaluateAll((els) => els.map((el) => el.querySelector('button').textContent))
+    check(titles.join(' | ') === 'Rénover la salle de bain | Courir un semi-marathon', `objectifs affichés : ${titles.join(' | ')}`)
+  })
+  await step('Mac : accueil, les trois prochains événements des sept jours', async () => {
+    const card = mac.locator('main section').filter({ has: mac.getByRole('heading', { name: 'À venir', exact: true }) })
+    const items = await card.getByRole('listitem').allTextContents()
+    const expected = ['Course à pied', 'Séance de kiné', 'Réveillon chez mes parents']
+    check(items.length === 3, `${items.length} événement(s) affiché(s)`)
+    expected.forEach((t, i) => check(items[i]?.includes(t), `attendu « ${t} » en position ${i + 1}, vu « ${items[i]} »`))
+  })
+  await step('Mac : accueil, au menu les deux prochains repas ; un plat ouvre sa recette', async () => {
+    const card = mac.locator('main section').filter({ has: mac.getByRole('heading', { name: 'Au menu', exact: true }) })
+    const labels = await card.locator('dt').allTextContents()
+    check(labels.join(', ') === 'Ce midi, Ce soir', `repas affichés à 10 h 30 : ${labels.join(', ')}`)
+    await card.getByRole('link', { name: 'Salade de lentilles' }).click()
+    await visible(mac.getByRole('dialog', { name: 'Salade de lentilles' }))
+    await mac.keyboard.press('Escape')
+    await visible(mac.getByRole('heading', { name: 'Au menu', exact: true }))
+  })
+  await step('Mac : le halo du prochain jalon n’est pas rogné', async () => {
+    const room = await mac.evaluate(() => {
+      const dot = document.querySelector('main button.ring-4')
+      // ring-4 : 4 px autour du point ; le défilement horizontal rogne tout ce qui dépasse de sa zone.
+      return dot.getBoundingClientRect().top - 4 - dot.closest('.overflow-x-auto').getBoundingClientRect().top
+    })
+    check(room >= 0, `halo rogné de ${-room} px en haut`)
+  })
   await step('Mac : « n » ouvre un nouvel événement, Échap le ferme', async () => {
     await mac.goto(`${BASE}#/agenda`)
     await shortcut(mac, 'n', () => visible(mac.getByRole('dialog', { name: 'Nouvel événement' }), 1500))
     await mac.keyboard.press('Escape')
     await hidden(mac.getByRole('dialog', { name: 'Nouvel événement' }))
+  })
+  await step('Mac : un événement à heure fixe s’ouvre avec son heure, fenêtre entière', async () => {
+    await mac.goto(`${BASE}#/agenda?vue=mois`)
+    await mac.getByRole('button', { name: /Point d'équipe/ }).first().click()
+    const dialog = mac.getByRole('dialog', { name: "Modifier l'événement" })
+    await visible(dialog)
+    check(!(await dialog.getByRole('switch', { name: 'Toute la journée' }).isChecked()), '« Toute la journée » coché pour un événement à 09:30')
+    check((await dialog.getByLabel('Début').inputValue()) === '09:30', 'heure de début absente')
+    const box = await dialog.boundingBox()
+    check(box.height > 400, `fenêtre haute de ${Math.round(box.height)} px seulement`)
+    await mac.keyboard.press('Escape')
+    await hidden(dialog)
   })
   await step('Mac : la vue mois annonce chaque date en toutes lettres', async () => {
     await mac.goto(`${BASE}#/agenda?vue=mois`)
@@ -338,6 +414,16 @@ try {
         orient,
       )
     })
+    await step(`iPad en ${label} : accueil dans l’ordre de la journée, halo entier`, async () => {
+      await visible(pad.getByRole('heading', { name: 'Au menu' }))
+      const order = (await blockOrder(pad)).join(' | ')
+      check(order === HOME_ORDER, `ordre : ${order}`)
+      const room = await pad.evaluate(() => {
+        const dot = document.querySelector('main button.ring-4')
+        return dot.getBoundingClientRect().top - 4 - dot.closest('.overflow-x-auto').getBoundingClientRect().top
+      })
+      check(room >= 0, `halo rogné de ${-room} px en haut`)
+    })
     await ctx.close()
   }
 
@@ -349,6 +435,13 @@ try {
     { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, userAgent: iphoneUA },
     { seed: demoState() },
   )
+  await step('iPhone : accueil dans l’ordre Aujourd’hui, À venir, Objectifs, Au menu', async () => {
+    await visible(safari.getByRole('heading', { name: 'Au menu' }))
+    const order = (await blockOrder(safari)).join(' | ')
+    check(order === HOME_ORDER, `ordre : ${order}`)
+    const days = await safari.locator('main section[aria-label] h3').allTextContents()
+    check(days.join(', ') === 'Demain, Jeudi', `« À venir » groupé par : ${days.join(', ')}`)
+  })
   await step('iPhone dans Safari : les notifications passent par l’écran d’accueil', async () => {
     await safari.goto(`${BASE}#/reglages`)
     await visible(safari.getByText('ne marchent que depuis l’écran d’accueil', { exact: false }))

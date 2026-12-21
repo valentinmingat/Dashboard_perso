@@ -47,6 +47,14 @@ export function deadlineLabel(goal, today) {
   return `Pour le ${formatFull(goal.targetDate)}, dans ${d} jour${d > 1 ? 's' : ''}`
 }
 
+// Version courte, quand la date figure déjà sous le drapeau de la frise : les jours qui restent.
+export function deadlineShort(goal, today) {
+  const d = !goal.achieved && goal.targetDate ? daysBetween(today, goal.targetDate) : 0
+  if (d === 1) return 'Échéance demain'
+  if (d > 1) return `Échéance dans ${d} jours`
+  return deadlineLabel(goal, today)
+}
+
 // Ligne courte sous la barre de progression : ce qu'il reste à faire, ou le jour de la réussite.
 export function nextStepLine(goal, today) {
   const next = nextStep(goal)

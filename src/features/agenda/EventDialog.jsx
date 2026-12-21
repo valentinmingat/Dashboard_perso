@@ -15,7 +15,8 @@ export default function EventDialog({ id, initial, onClose }) {
     title: '',
     date: initial?.date,
     endDate: '',
-    allDay: true,
+    // Un événement enregistré sans « allDay » mais avec une heure est à heure fixe (comme dans l'agenda).
+    allDay: existing ? !existing.start : true,
     start: '09:00',
     end: '10:00',
     group: 'perso',

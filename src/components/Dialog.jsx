@@ -28,15 +28,16 @@ export function Dialog({ open, onClose, title, children, footer, wide = false })
         wide ? 'big:max-w-2xl' : 'big:max-w-lg'
       }`}
     >
-      <header className="flex items-center gap-3 border-b border-line py-3 pr-3 pl-5">
+      <header className="flex shrink-0 items-center gap-3 border-b border-line py-3 pr-3 pl-5">
         <h2 className="flex-1 font-serif text-2xl font-medium">{title}</h2>
         <IconButton label="Fermer" onClick={onClose}>
           <X size={20} aria-hidden />
         </IconButton>
       </header>
-      <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-5">{children}</div>
+      {/* Base flex « auto » (pas flex-1) : Safari écraserait sinon le contenu à la hauteur de ses marges. */}
+      <div className="min-h-0 flex-auto overflow-y-auto overscroll-contain px-5 py-5">{children}</div>
       {footer && (
-        <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-line px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {footer}
         </footer>
       )}

@@ -7,8 +7,8 @@ Application web installable (PWA), sans serveur : hébergée sur GitHub Pages, c
 
 ## Ce que fait l'app
 
-- **Accueil** : la journée (rendez-vous et rappels, cochables), le menu du jour, les sept prochains jours et les objectifs en cours.
-- **Agenda** : vues jour, semaine et mois, numéros de semaine ISO, groupes de couleur. Affiche aussi les rappels datés et les jalons d'objectifs.
+- **Accueil** : la journée en entier (rendez-vous et rappels côte à côte, cochables), les trois prochains événements des sept jours à venir, les deux objectifs dont l'échéance est la plus proche et les deux prochains repas. Sur ordinateur, tout tient dans l'écran sans défiler ; une colonne trop longue défile à l'intérieur, son bas estompé. Sur téléphone, les blocs se suivent dans le même ordre.
+- **Agenda** : vues jour, semaine et mois, numéros de semaine ISO, groupes de couleur. Affiche aussi les rappels datés et les jalons d'objectifs. Un nouvel événement s'ouvre directement dans sa fenêtre de création.
 - **Rappels** : ponctuels, quotidiens (tous les jours ou certains jours), sans échéance, importants. « Ajouter un rappel » ouvre directement la fenêtre de création, sur la liste affichée comme sur l'accueil ; la date et l'heure se retirent d'un bouton.
 - **Objectifs** : objectifs à long terme découpés en jalons datés, frise de progression, prochaines actions.
 - **Cuisine** : carnet de recettes (ordre alphabétique, filtres entrées, plats, desserts, boissons, sauces et accompagnements ; recette en plein écran) et repas de la semaine avec autocomplétion sur le carnet.
