@@ -21,4 +21,8 @@ export default defineConfig({
     },
     chunkSizeWarningLimit: 700,
   },
+  test: {
+    // Les dates sont calculées en heure locale : on teste à l'heure de Paris.
+    env: { TZ: 'Europe/Paris' },
+  },
 })
