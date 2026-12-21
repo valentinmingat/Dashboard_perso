@@ -1,18 +1,106 @@
 @import "tailwindcss";
 
-/* Le thème sombre suit la classe .dark posée sur <html> (choix dans les Réglages). */
-@custom-variant dark (&:where(.dark, .dark *));
+/* Formats d'affichage : posés sur <html> par useFormFactor (data-form, data-orient). */
+@custom-variant phone (&:where([data-form="phone"], [data-form="phone"] *));
+@custom-variant tablet (&:where([data-form="tablet"], [data-form="tablet"] *));
+@custom-variant desktop (&:where([data-form="desktop"], [data-form="desktop"] *));
+@custom-variant big (&:where([data-form="tablet"], [data-form="tablet"] *, [data-form="desktop"], [data-form="desktop"] *));
+@custom-variant landscape (&:where([data-orient="landscape"], [data-orient="landscape"] *));
+@custom-variant portrait (&:where([data-orient="portrait"], [data-orient="portrait"] *));
+/* Thème sombre = thème dont le fond est foncé (data-mode posé par le thème actif). */
+@custom-variant dark (&:where([data-mode="dark"], [data-mode="dark"] *));
+
+/* Couleurs du thème actif : variables calculées en JS (src/theme/buildTheme.js). */
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-card: var(--card);
+  --color-card-2: var(--card-2);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-2: var(--accent-2);
+  --color-on-accent-2: var(--on-accent-2);
+  --color-accent-2-ink: var(--accent-2-ink);
+  --color-panel: var(--panel);
+  --color-panel-ink: var(--panel-ink);
+  --color-panel-muted: var(--panel-muted);
+  --color-panel-accent: var(--panel-accent);
+  --color-panel-line: var(--panel-line);
+  --color-danger: var(--danger);
+}
+
+@theme {
+  --font-serif: "Bodoni Moda Variable", "Bodoni 72", Didot, Georgia, serif;
+  --font-sans: "Hanken Grotesk Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --radius-panel: 1.75rem;
+  --radius-card: 1.125rem;
+  --radius-control: 0.75rem;
+}
 
 @layer base {
   html {
-    -webkit-tap-highlight-color: transparent;
     color-scheme: light;
+    background: var(--canvas, #e8e1d3);
+    color: var(--ink, #1e2a22);
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
   }
-  html.dark {
+  html[data-mode="dark"] {
     color-scheme: dark;
   }
   body {
-    @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
-    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    @apply bg-canvas text-ink antialiased;
+    font-optical-sizing: auto;
+  }
+  ::selection {
+    background: var(--accent-soft);
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent-ink);
+    outline-offset: 2px;
+  }
+  button,
+  [role="button"],
+  summary {
+    cursor: pointer;
+  }
+  dialog::backdrop {
+    background: rgb(0 0 0 / 0.38);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /* Titres de page : serif, mot clé en italique couleur accent. */
+  .page-title {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+  }
+  .page-title em,
+  .serif-em em {
+    font-style: italic;
+    color: var(--accent-ink);
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
 }
