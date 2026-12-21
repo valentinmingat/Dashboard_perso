@@ -1,0 +1,15 @@
+{
+  "name": "dashboard-perso-functions",
+  "private": true,
+  "description": "Notifications du dashboard et garde-fou de consommation (Cloud Functions).",
+  "type": "module",
+  "main": "index.js",
+  "engines": {
+    "node": "22"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.7.0",
+    "firebase-functions": "^7.4.1",
+    "web-push": "^4.0.0"
+  }
+}

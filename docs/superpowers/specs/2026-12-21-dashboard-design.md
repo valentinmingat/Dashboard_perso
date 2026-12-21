@@ -114,3 +114,12 @@ d'aide et états vides.
 - **Recettes** : deux recettes ne peuvent pas porter le même nom (accents et majuscules ignorés),
   puisque les repas s'y relient par le nom au moment de la saisie.
 - **Icône de l'app** : « D » italique en Bodoni Moda, lin sur vert nacré, souligné laiton.
+
+### Notifications (ajout du 21 décembre)
+
+- Web Push standard (bibliothèque `web-push`) plutôt que Firebase Cloud Messaging : pas de SDK de plus dans l'app, et les mêmes abonnements marchent sur iPhone, iPad et Mac.
+- Une fonction minute qui ne lit qu'un planning précalculé par compte (`_push/{uid}`, champ `next`) : une seule lecture par minute quand rien n'est dû. Le planning couvre aujourd'hui et demain (et après-demain pour les événements), recalculé à chaque modification et à 00 h 01.
+- Rien pour ce qui n'a pas d'heure (rappels sans heure, événements sur la journée). Événements : 10 minutes avant par défaut ; réglage commun à tous les appareils, dans `prefs.main.notify`, avec le fuseau dans `prefs.main.timeZone`.
+- Plus de 15 minutes de retard (panne) : la notification n'est plus envoyée.
+- Garde-fou maison plutôt que les alertes Cloud Monitoring (facturées par condition) : avertit à 50 % d'un quota gratuit, met en pause à 90 %.
+- Tout le calcul (heures locales, planning, garde-fou) est indépendant du fuseau du serveur et testé ; un test vérifie que la règle des rappels quotidiens est la même que dans l'app.

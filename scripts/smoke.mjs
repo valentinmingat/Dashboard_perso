@@ -191,6 +191,10 @@ try {
     await mac.keyboard.press('Escape')
     await hidden(mac.getByRole('dialog', { name: 'Gratin dauphinois' }))
   })
+  await step('Mac : sans compte, les notifications demandent de se connecter', async () => {
+    await mac.goto(`${BASE}#/reglages`)
+    await visible(mac.getByText('Connecte-toi d’abord', { exact: false }))
+  })
   await step('Mac : les raccourcis sont ignorés pendant la saisie', async () => {
     await mac.goto(`${BASE}#/rappels`)
     await mac.getByLabel('Nouveau rappel').fill('n')
@@ -212,6 +216,21 @@ try {
     })
     await ctx.close()
   }
+
+  // ——— iPhone dans un onglet Safari ———
+  const iphoneUA =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
+  const { ctx: safariCtx, page: safari } = await open(
+    browser,
+    { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, userAgent: iphoneUA },
+    { seed: demoState() },
+  )
+  await step('iPhone dans Safari : les notifications passent par l’écran d’accueil', async () => {
+    await safari.goto(`${BASE}#/reglages`)
+    await visible(safari.getByText('ne marchent que depuis l’écran d’accueil', { exact: false }))
+    check((await safari.getByRole('button', { name: /Activer sur cet appareil/ }).count()) === 0, 'bouton proposé à tort')
+  })
+  await safariCtx.close()
 } finally {
   await browser.close()
   await server.close()

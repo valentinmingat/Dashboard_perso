@@ -6,5 +6,11 @@ service cloud.firestore {
     match /users/{userId}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
     }
+    // Clé publique des notifications, publiée par le serveur : lisible, jamais modifiable.
+    match /public/{document} {
+      allow read: if request.auth != null;
+    }
+    // Tout le reste (_push, _server : planning, clé privée, garde-fou) n'est accessible
+    // qu'aux fonctions, qui passent outre ces règles.
   }
 }

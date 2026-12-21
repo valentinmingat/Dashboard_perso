@@ -1,13 +1,13 @@
 {
   "name": "dashboard-perso",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "lint": "oxlint src",
+    "lint": "oxlint src functions/src functions/index.js",
     "screenshots": "node scripts/screenshots.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
