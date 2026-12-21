@@ -76,7 +76,7 @@ export default function MealInput({ recipes, onAdd, onDone, label, autoFocus = f
           if (!text.trim()) onDone?.()
         }}
         onKeyDown={onKeyDown}
-        className="min-h-10 w-full rounded-control border border-line-strong/60 bg-card px-3 text-base placeholder:text-muted focus:border-accent-ink focus:outline-none desktop:min-h-9 desktop:text-[0.9375rem]"
+        className="min-h-10 w-full rounded-control border border-line-strong bg-card px-3 text-base placeholder:text-muted focus:border-accent-ink focus:outline-none desktop:min-h-9 desktop:text-[0.9375rem]"
       />
       <ul
         id={`${id}-list`}

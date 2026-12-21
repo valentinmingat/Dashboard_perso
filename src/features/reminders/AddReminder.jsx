@@ -6,7 +6,7 @@ export default function AddReminder({ onClick, tone = 'page' }) {
   const look =
     tone === 'panel'
       ? 'border-panel-line text-panel-muted hover:border-panel-ink hover:text-panel-ink'
-      : 'border-line-strong/60 bg-card text-muted hover:border-line-strong hover:text-ink'
+      : 'border-line-strong bg-card text-muted hover:border-ink hover:text-ink'
   return (
     <button
       type="button"

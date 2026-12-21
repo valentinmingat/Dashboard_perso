@@ -42,7 +42,7 @@ function Preferences() {
         <select
           value={notify.eventLead ?? ''}
           onChange={(e) => save({ eventLead: e.target.value === '' ? null : Number(e.target.value) })}
-          className="min-h-11 w-full rounded-control border border-line-strong/60 bg-card px-3 text-base text-ink focus:border-accent-ink focus:outline-none desktop:min-h-10 desktop:text-[0.9375rem]"
+          className="min-h-11 w-full rounded-control border border-line-strong bg-card px-3 text-base text-ink focus:border-accent-ink focus:outline-none desktop:min-h-10 desktop:text-[0.9375rem]"
         >
           {EVENT_LEADS.map((o) => (
             <option key={o.label} value={o.value ?? ''}>

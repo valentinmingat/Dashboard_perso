@@ -35,6 +35,8 @@ export function buildTheme(p) {
   const deep = dark ? p.canvas : p.ink
   const card2 = mix(p.ink, p.card, dark ? 0.07 : 0.045)
   const surfaces = [p.canvas, p.card, card2]
+  // Fonds au survol (lignes et boutons : jusqu'à 6 % d'encre par-dessus) : le texte doit y rester lisible.
+  const readable = [...surfaces, ...surfaces.map((s) => mix(p.ink, s, 0.06))]
 
   const accent = fillWithText(p.accent, light, deep)
   const accent2 = fillWithText(p.accent2, light, deep)
@@ -55,23 +57,23 @@ export function buildTheme(p) {
     card: p.card,
     card2,
     line: mix(p.ink, p.card, dark ? 0.16 : 0.13),
-    lineStrong: ensureContrast(mix(p.ink, p.card, 0.4), [p.card, p.canvas], 3, p.ink),
+    lineStrong: ensureContrast(mix(p.ink, p.card, 0.4), surfaces, 3, p.ink),
     ink: p.ink,
     track,
-    muted: ensureContrast(mix(p.ink, p.card, 0.7), [...surfaces, track, accentSoft], 4.5, p.ink),
+    muted: ensureContrast(mix(p.ink, p.card, 0.7), [...readable, track, accentSoft], 4.5, p.ink),
     accent: accent.fill,
     onAccent: accent.text,
     accentSoft,
-    accentInk: ensureContrast(p.accent, [...surfaces, accentSoft], 4.5, p.ink),
+    accentInk: ensureContrast(p.accent, [...readable, accentSoft], 4.5, p.ink),
     accent2: accent2.fill,
     onAccent2: accent2.text,
-    accent2Ink: ensureContrast(p.accent2, surfaces, 4.5, p.ink),
+    accent2Ink: ensureContrast(p.accent2, readable, 4.5, p.ink),
     panel: p.panel,
     panelInk,
     panelMuted: ensureContrast(mix(panelInk, p.panel, 0.72), [p.panel], 4.5, panelInk),
     panelAccent: ensureContrast(p.accent, [p.panel], 4.5, panelInk),
     panelLine: mix(panelInk, p.panel, 0.22),
-    danger: ensureContrast(dark ? '#F0A39A' : '#B3261E', surfaces, 4.5, p.ink),
+    danger: ensureContrast(dark ? '#F0A39A' : '#B3261E', readable, 4.5, p.ink),
     groups,
   }
 }

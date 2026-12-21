@@ -39,7 +39,7 @@ export function IconButton({ label, className = '', type = 'button', children, .
 }
 
 const FIELD =
-  'w-full rounded-control border border-line-strong/60 bg-card px-3 text-base text-ink placeholder:text-muted focus:border-accent-ink focus:outline-none desktop:text-[0.9375rem]'
+  'w-full rounded-control border border-line-strong bg-card px-3 text-base text-ink placeholder:text-muted focus:border-accent-ink focus:outline-none desktop:text-[0.9375rem]'
 
 export function Input({ className = '', ...props }) {
   return <input className={`min-h-11 desktop:min-h-10 ${FIELD} ${className}`} {...props} />

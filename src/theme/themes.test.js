@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
-import { contrast, luminance } from './color'
+import { contrast, luminance, mix } from './color'
 import { PALETTES, DEFAULT_THEME_ID } from './palettes'
 import { GROUP_COLORS, buildTheme, resolveThemeId, themeVars } from './buildTheme'
 
@@ -40,8 +40,16 @@ describe.each(PALETTES.map((p) => [p.name, p]))('thème « %s »', (_name, palet
   })
 
   test('contours des champs visibles (≥ 3:1)', () => {
-    expect(contrast(t.lineStrong, t.card)).toBeGreaterThanOrEqual(3)
-    expect(contrast(t.lineStrong, t.canvas)).toBeGreaterThanOrEqual(3)
+    for (const bg of surfaces) expect(contrast(t.lineStrong, bg)).toBeGreaterThanOrEqual(3)
+  })
+
+  // Survol des lignes et boutons (hover:bg-ink/4, /5, /6) : le texte doit rester lisible.
+  test('texte lisible sur les fonds de survol (≥ 4,5:1)', () => {
+    for (const bg of surfaces)
+      for (const weight of [0.04, 0.05, 0.06]) {
+        const hover = mix(t.ink, bg, weight)
+        for (const color of [t.ink, t.muted, t.accentInk, t.accent2Ink, t.danger]) expect(contrast(color, hover)).toBeGreaterThanOrEqual(4.5)
+      }
   })
 
   test('couleurs des groupes visibles sur les cartes (≥ 3:1)', () => {
