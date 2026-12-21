@@ -1,5 +1,5 @@
 // Réseau d'abord : on récupère toujours la dernière version, le cache sert hors ligne.
-const CACHE = 'dashboard-perso-v6'
+const CACHE = 'dashboard-perso-v7'
 
 self.addEventListener('install', () => self.skipWaiting())
 

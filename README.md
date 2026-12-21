@@ -65,7 +65,7 @@ Chaque module garde sa logique pure à part (`logic.js`, `items.js`, `meals.js`�
 ## Thèmes
 
 Une palette se résume à six couleurs : fond, surface, texte, accent, accent secondaire, panneau.
-Tout le reste est calculé (`src/theme/buildTheme.js`), en ajustant les couleurs jusqu'à un contraste d'au moins 4,5:1 pour le texte et 3:1 pour les contours. Les tests le vérifient pour chaque palette.
+Tout le reste est calculé (`src/theme/buildTheme.js`), en ajustant les couleurs jusqu'à un contraste d'au moins 4,5:1 pour le texte, y compris sur les fonds de survol, et 3:1 pour les contours des champs et des cases. Les tests le vérifient pour chaque palette ; `npm run screenshots -- --theme tous --axe <chemin>` le contrôle sur les pages réelles (grand texte : 3,5:1 au minimum).
 Pour ajouter un thème : une ligne dans `src/theme/palettes.js`.
 
 ## Données et synchronisation

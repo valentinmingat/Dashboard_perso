@@ -66,7 +66,7 @@ export default function RecipeList({ recipes }) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={phone ? 'Recette ou ingrédient' : 'Chercher une recette ou un ingrédient'}
-            className="min-h-11 w-full rounded-control border border-line-strong/60 bg-card pr-10 pl-10 text-base placeholder:text-muted focus:border-accent-ink focus:outline-none desktop:min-h-10 desktop:text-[0.9375rem]"
+            className="min-h-11 w-full rounded-control border border-line-strong bg-card pr-10 pl-10 text-base placeholder:text-muted focus:border-accent-ink focus:outline-none desktop:min-h-10 desktop:text-[0.9375rem]"
           />
           {query ? (
             <button

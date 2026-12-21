@@ -4,12 +4,14 @@
 // en faisant défiler (fichiers « -suite1 », « -suite2 ») : une capture « pleine page » agrandirait
 // la fenêtre, et l'app changerait de mise en page (l'iPad en paysage passerait en portrait).
 // Vérifie aussi, page par page : le format détecté, l'absence de défilement horizontal
-// et l'absence d'erreur JavaScript. Option --axe <chemin/axe.min.js> : contrôle des contrastes.
+// et l'absence d'erreur JavaScript. Option --axe <chemin/axe.min.js> : contrôle des contrastes
+// (texte d'au moins 4,5:1, grand texte d'au moins 3,5:1). `--theme tous` passe chaque thème.
 import { createRequire } from 'node:module'
 import { mkdir, readFile } from 'node:fs/promises'
 import { parseArgs } from 'node:util'
 import { preview } from 'vite'
 import { demoState } from './fixtures.mjs'
+import { PALETTES } from '../src/theme/palettes.js'
 
 const { chromium } = createRequire(import.meta.url)('playwright')
 const { values: opts } = parseArgs({
@@ -45,7 +47,7 @@ const BASE = `http://localhost:${PORT}/Dashboard_perso/`
 // Lundi 21 décembre 2026, 10 h 30 à Paris : des captures identiques d'une fois sur l'autre.
 const NOW = new Date('2026-12-21T10:30:00+01:00')
 
-const themes = opts.theme || ['lin', 'foret']
+const themes = opts.theme?.includes('tous') ? PALETTES.map((p) => p.id) : opts.theme || ['lin', 'foret']
 const devices = opts.device || Object.keys(DEVICES)
 const axeSource = opts.axe ? await readFile(opts.axe, 'utf8') : null
 const problems = []
@@ -94,9 +96,13 @@ try {
         if (check.overflow || check.wide.length) problems.push(`${name} ${theme} ${label} : déborde (${check.wide.join(' | ')})`)
         if (axeSource) {
           await page.evaluate(axeSource)
-          const result = await page.evaluate(() =>
-            window.axe.run(document, { runOnly: ['color-contrast'], resultTypes: ['violations'] }),
-          )
+          const result = await page.evaluate(() => {
+            // Grand texte (24 px, ou 18,66 px en gras) : 3,5:1 au lieu des 3:1 de WCAG.
+            window.axe.configure({
+              checks: [{ id: 'color-contrast', options: { contrastRatio: { normal: { expected: 4.5 }, large: { expected: 3.5 } } } }],
+            })
+            return window.axe.run(document, { runOnly: ['color-contrast'], resultTypes: ['violations'] })
+          })
           for (const v of result.violations)
             for (const n of v.nodes.slice(0, 4))
               problems.push(`${name} ${theme} ${label} : contraste ${n.any[0]?.data?.contrastRatio} « ${n.target.join(' ')} »`)

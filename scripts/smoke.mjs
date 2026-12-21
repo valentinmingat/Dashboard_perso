@@ -16,6 +16,41 @@ const hidden = (locator, timeout = 4000) => locator.first().waitFor({ state: 'hi
 function check(condition, message) {
   if (!condition) throw new Error(message)
 }
+// Contraste du contour des champs visibles, contre leur propre fond et contre le fond autour (WCAG : 3:1).
+async function fieldBorders(page) {
+  return page.evaluate(() => {
+    const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+    const rgba = (c) => {
+      cv.clearRect(0, 0, 1, 1)
+      cv.fillStyle = '#000'
+      cv.fillStyle = c
+      cv.fillRect(0, 0, 1, 1)
+      const d = cv.getImageData(0, 0, 1, 1).data
+      return [d[0], d[1], d[2], d[3] / 255]
+    }
+    const over = (top, bottom) => [0, 1, 2].map((i) => top[i] * top[3] + bottom[i] * (1 - top[3]))
+    const lum = (rgb) =>
+      rgb
+        .map((v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+        .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0)
+    const ratio = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05)
+    const opaqueBg = (el) => {
+      for (let n = el; n; n = n.parentElement) {
+        const c = rgba(getComputedStyle(n).backgroundColor)
+        if (c[3] >= 1) return c.slice(0, 3)
+      }
+      return [255, 255, 255]
+    }
+    return [...document.querySelectorAll('input:not([type=checkbox]):not([type=radio]), textarea, select')]
+      .filter((el) => el.offsetParent)
+      .map((el) => {
+        const inside = opaqueBg(el)
+        const outside = opaqueBg(el.parentElement)
+        const border = over(rgba(getComputedStyle(el).borderTopColor), inside)
+        return { name: el.getAttribute('aria-label') || el.placeholder || el.id || el.type, ratio: Math.min(ratio(border, inside), ratio(border, outside)) }
+      })
+  })
+}
 // Les raccourcis s'activent juste après l'affichage de la page : une touche pressée aussitôt
 // après la navigation peut arriver trop tôt. On la represse tant que son effet n'est pas constaté.
 async function shortcut(page, key, effect) {
@@ -219,6 +254,15 @@ try {
     await page.getByRole('button', { name: 'Objectifs', exact: true }).first().click()
     await visible(page.getByText('Objectif atteint le 21 décembre 2026'))
   })
+  await step('champs : le contour se distingue du fond (≥ 3:1), thème clair', async () => {
+    await page.goto(`${BASE}#/cuisine`)
+    await page.getByRole('button', { name: 'Nouvelle recette' }).first().click()
+    const fields = await fieldBorders(page)
+    await page.keyboard.press('Escape')
+    const weak = fields.filter((f) => f.ratio < 3)
+    check(fields.length > 2, `${fields.length} champ(s) mesuré(s)`)
+    check(!weak.length, weak.map((f) => `${f.name} ${f.ratio.toFixed(2)}:1`).join(', '))
+  })
   await step('thèmes : choisir « Forêt nacrée » passe l’app en sombre', async () => {
     await tab('Accueil').click()
     await page.getByRole('button', { name: 'Thèmes' }).click()
@@ -230,6 +274,14 @@ try {
     await page.reload()
     await visible(page.getByRole('button', { name: /Gratin dauphinois/ }))
     check((await page.evaluate(() => document.documentElement.dataset.theme)) === 'foret', 'thème perdu')
+  })
+  await step('champs : le contour se distingue du fond (≥ 3:1), thème sombre', async () => {
+    await page.getByRole('button', { name: 'Nouvelle recette' }).first().click()
+    const fields = await fieldBorders(page)
+    await page.keyboard.press('Escape')
+    const weak = fields.filter((f) => f.ratio < 3)
+    check(fields.length > 2, `${fields.length} champ(s) mesuré(s)`)
+    check(!weak.length, weak.map((f) => `${f.name} ${f.ratio.toFixed(2)}:1`).join(', '))
   })
   await phoneCtx.close()
 
