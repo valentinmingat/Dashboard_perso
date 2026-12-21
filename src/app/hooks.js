@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { toKey } from '../lib/dates'
+import { nowTime, toKey } from '../lib/dates'
 
 // Date du jour, mise à jour à minuit et au retour sur l'app.
 export function useToday() {
@@ -14,6 +14,21 @@ export function useToday() {
     }
   }, [])
   return today
+}
+
+// Heure courante « HH:MM », mise à jour chaque minute et au retour sur l'app.
+export function useNowTime() {
+  const [time, setTime] = useState(nowTime)
+  useEffect(() => {
+    const tick = () => setTime(nowTime())
+    const timer = setInterval(tick, 30000)
+    document.addEventListener('visibilitychange', tick)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', tick)
+    }
+  }, [])
+  return time
 }
 
 // Raccourcis clavier (ordinateur) : ignorés pendant la saisie ou quand une fenêtre ou un plein écran est ouvert.

@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Check as CheckIcon, X } from 'lucide-react'
 
 // Composants d'interface partagés, aux couleurs du thème actif.
@@ -185,6 +186,38 @@ export function Panel({ className = '', children, ...props }) {
     <section className={`rounded-panel bg-panel text-panel-ink ${className}`} {...props}>
       {children}
     </section>
+  )
+}
+
+// Zone qui défile à l'intérieur de la page (accueil sur ordinateur) : tant que du contenu reste caché
+// dessous, le bas s'estompe, pour qu'on sache qu'il y a la suite.
+export function ScrollArea({ className = '', children }) {
+  const ref = useRef(null)
+  const [more, setMore] = useState(false)
+  const update = useCallback(() => {
+    const el = ref.current
+    if (el) setMore(el.scrollHeight - el.scrollTop - el.clientHeight > 1)
+  }, [])
+  // Après chaque rendu (le contenu a pu changer), au redimensionnement et au défilement.
+  useLayoutEffect(update)
+  useEffect(() => {
+    const el = ref.current
+    const observer = new ResizeObserver(update)
+    observer.observe(el)
+    el.addEventListener('scroll', update, { passive: true })
+    return () => {
+      observer.disconnect()
+      el.removeEventListener('scroll', update)
+    }
+  }, [update])
+  return (
+    <div
+      ref={ref}
+      data-more={more || undefined}
+      className={`min-h-0 overflow-y-auto overscroll-contain ${more ? '[mask-image:linear-gradient(to_bottom,#000_calc(100%-2.5rem),transparent)]' : ''} ${className}`}
+    >
+      {children}
+    </div>
   )
 }
 

@@ -51,7 +51,8 @@ const goalDate = (goal) => (goal.achieved ? goal.achievedOn : goal.targetDate) |
 const NO_MILESTONE = 'Ajoute des jalons pour suivre ta progression.'
 
 // Frise horizontale (tablette, ordinateur) : jalons régulièrement espacés, puis l'objectif.
-export function Timeline({ goal, onToggle, onToggleGoal }) {
+// `dense` : colonnes et libellés resserrés, pour une colonne étroite (accueil).
+export function Timeline({ goal, onToggle, onToggleGoal, dense = false }) {
   const ms = sortedMilestones(goal)
   const next = goal.achieved ? null : nextMilestone(goal)
   const points = [...ms, { id: 'goal', goal: true }]
@@ -66,21 +67,26 @@ export function Timeline({ goal, onToggle, onToggleGoal }) {
 
   return (
     <>
-      <div className="no-scrollbar -mx-1 overflow-x-auto px-1">
-        <ol className="relative grid" style={{ gridTemplateColumns: `repeat(${n}, minmax(7.5rem, 1fr))` }}>
+      {/* Le défilement horizontal rogne aussi en hauteur : la marge haute laisse la place au halo du prochain jalon. */}
+      <div className="no-scrollbar -mx-1 -mt-1.5 overflow-x-auto px-1 pt-1.5">
+        <ol className="relative grid" style={{ gridTemplateColumns: `repeat(${n}, minmax(${dense ? '4.75rem' : '7.5rem'}, 1fr))` }}>
           <span aria-hidden className="absolute top-[11px] h-0.5 bg-line" style={{ left: `${50 / n}%`, right: `${50 / n}%` }} />
           <span aria-hidden className="absolute top-[11px] h-0.5 bg-accent" style={{ left: `${50 / n}%`, width: `${filled}%` }} />
           {points.map((m) => {
             const date = m.goal ? goalDate(goal) : m.date
+            const label = m.goal ? goalLabel(goal) : m.title
             return (
-              <li key={m.id} className="flex flex-col items-center px-2 text-center">
+              <li key={m.id} className={`flex flex-col items-center text-center ${dense ? 'px-1' : 'px-2'}`}>
                 {m.goal ? (
                   <GoalDot goal={goal} isNext={!goal.achieved && !next} onToggle={onToggleGoal} />
                 ) : (
                   <Dot m={m} isNext={m === next} onToggle={onToggle} />
                 )}
-                <span className={`mt-2 line-clamp-2 text-sm font-medium ${m.done ? 'text-muted' : ''}`}>
-                  {m.goal ? goalLabel(goal) : m.title}
+                <span
+                  title={label}
+                  className={`mt-2 line-clamp-2 font-medium ${dense ? 'text-[0.8125rem] leading-snug' : 'text-sm'} ${m.done ? 'text-muted' : ''}`}
+                >
+                  {label}
                 </span>
                 {date && <span className="text-xs text-muted">{capitalize(formatShort(date))}</span>}
               </li>

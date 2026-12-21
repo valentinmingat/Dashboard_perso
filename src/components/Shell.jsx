@@ -13,10 +13,7 @@ function Wordmark({ compact }) {
     )
   }
   return (
-    <div>
-      <p className="font-serif text-xl tracking-[0.18em] [font-variant-caps:all-small-caps]">Dashboard perso</p>
-      <p className="mt-0.5 font-serif text-[0.9375rem] text-muted italic">le quotidien, au même endroit</p>
-    </div>
+    <p className="font-serif text-xl tracking-[0.18em] [font-variant-caps:all-small-caps]">Dashboard perso</p>
   )
 }
 
@@ -159,9 +156,12 @@ export default function Shell({ page, children }) {
 }
 
 // Titre de page en serif, mot clé en italique ; `meta` en dessous, actions à droite.
-export function PageHeader({ lead, em, after = '', meta, actions, className = '' }) {
+// `tight` : marge réduite sous l'en-tête (accueil sur ordinateur, qui doit tenir dans l'écran).
+export function PageHeader({ lead, em, after = '', meta, actions, tight = false, className = '' }) {
   return (
-    <header className={`mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 desktop:mb-8 ${className}`}>
+    <header
+      className={`flex flex-wrap items-end justify-between gap-x-6 gap-y-3 ${tight ? 'mb-5' : 'mb-6 desktop:mb-8'} ${className}`}
+    >
       <div className="min-w-0">
         <h1 className="page-title text-[2.375rem] big:text-5xl desktop:text-[3.5rem]">
           {lead} <em>{em}</em>

@@ -1,5 +1,14 @@
 import { describe, expect, test } from 'vitest'
-import { achievePatch, deadlineLabel, nextMilestone, nextStep, nextStepLine, progress, sortedMilestones } from './logic'
+import {
+  achievePatch,
+  deadlineLabel,
+  deadlineShort,
+  nextMilestone,
+  nextStep,
+  nextStepLine,
+  progress,
+  sortedMilestones,
+} from './logic'
 
 const m = (id, date, done = false) => ({ id, title: id, date, done })
 
@@ -76,6 +85,20 @@ describe('deadlineLabel', () => {
       'Objectif atteint le 21 décembre 2026',
     )
     expect(deadlineLabel({ achieved: true }, today)).toBe('Objectif atteint')
+  })
+})
+
+describe('deadlineShort : l’échéance quand sa date est déjà sous le drapeau de la frise', () => {
+  const today = '2026-12-21'
+  test('les jours qui restent, sans la date', () => {
+    expect(deadlineShort({ targetDate: '2027-03-31' }, today)).toBe('Échéance dans 100 jours')
+    expect(deadlineShort({ targetDate: '2026-12-22' }, today)).toBe('Échéance demain')
+  })
+  test('du jour, dépassée, absente ou atteinte : comme la version longue', () => {
+    expect(deadlineShort({ targetDate: today }, today)).toBe("Échéance aujourd'hui")
+    expect(deadlineShort({ targetDate: '2026-12-18' }, today)).toBe('Échéance dépassée depuis 3 jours')
+    expect(deadlineShort({}, today)).toBe("Pas d'échéance")
+    expect(deadlineShort({ achieved: true, targetDate: '2027-03-31' }, today)).toBe('Objectif atteint')
   })
 })
 
