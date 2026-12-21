@@ -53,7 +53,7 @@ src/
   components/             Shell (menu, onglets), Dialog, composants d'interface
   store/StoreProvider.jsx état local + synchro cloud (local d'abord), préférences
   theme/                  palettes, calcul des couleurs (contraste garanti), application
-  lib/                    dates, recherche, firebase, auth (lien e-mail), cloud (Firestore)
+  lib/                    dates, recherche, firebase, auth (lien e-mail), cloud et synchro (Firestore)
   features/
     home/  agenda/  reminders/  goals/  cuisine/  themes/  settings/
 scripts/                  fixtures (données d'exemple), captures, test de bout en bout, icônes
@@ -71,7 +71,11 @@ Pour ajouter un thème : une ligne dans `src/theme/palettes.js`.
 ## Données et synchronisation
 
 - Local d'abord : l'état est dans `localStorage` (`dashboard:v1`), l'app marche sans compte.
-- Connecté : écriture locale puis cloud en arrière-plan ; à la connexion, fusion local/cloud (le plus récent `updatedAt` gagne), puis abonnements temps réel.
+- Connecté : écriture locale puis cloud en arrière-plan, puis suivi des changements en temps réel.
+- Synchro par changements (`src/lib/sync.js`, `syncRunner.js`, `cloudCore.js`) : chaque écriture porte `syncedAt`, l'heure du serveur Firebase. À l'ouverture, l'appareil ne demande que ce qui a changé depuis sa dernière synchro ; il ne relit tout que la première fois, avec un autre compte, et une fois par mois par sécurité. La fusion garde la version la plus récente (`updatedAt`).
+- Suppression : le document devient une marque `{ deleted: true }`, pour que les autres appareils la voient passer.
+- Sans compte (ou avant que la connexion soit confirmée), les changements attendent dans `outbox` et partent à la connexion suivante.
+- Vérifié contre l'émulateur Firestore, dans Node et dans Chromium, avec deux appareils : à la réouverture, 2 documents relus sur 30.
 - Firestore : `users/{uid}/{collection}/{id}`, collections `events`, `reminders`, `goals`, `recipes`, `meals` (un document par date), `prefs`. Règles dans `firestore.rules`.
 - Un plat est relié à sa recette par identifiant : renommer une recette met à jour les repas.
 - Réglages : export/import JSON, réinitialisation complète.

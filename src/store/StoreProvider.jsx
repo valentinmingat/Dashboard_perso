@@ -2,20 +2,21 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { isFirebaseConfigured } from '../lib/firebaseConfig'
 import { DEFAULT_THEME_ID } from '../theme/palettes'
 import { completeFromUrl, onAuth } from '../lib/auth'
-import {
-  clean,
-  fetchCollection,
-  mergeByUpdatedAt,
-  removeDoc,
-  watchCollection,
-  wipeCollection,
-  writeDoc,
-} from '../lib/cloud'
+import { clean, cloud, removeDoc, wipeCollection, writeDoc } from '../lib/cloud'
+import { mergeByUpdatedAt } from '../lib/sync'
+import { syncCollection } from '../lib/syncRunner'
 
-// État local versionné : { version, settings, data: { [collection]: { [id]: doc } } }
+// État local versionné : { version, settings, data: { [collection]: { [id]: doc } }, cursors, outbox }
 const STORAGE_KEY = 'dashboard:v1'
 // `settings` reste propre à l'appareil ; les préférences partagées sont dans data.prefs.main.
-const emptyState = () => ({ version: 1, settings: {}, data: {} })
+// `cursors` : repère de synchro de l'appareil (voir lib/sync.js).
+// `outbox` : { [collection]: { [id]: ms } }, ce qui a changé ici sans connexion, à envoyer au retour.
+const emptyState = () => ({ version: 1, settings: {}, data: {}, cursors: null, outbox: {} })
+
+const withoutKey = (obj, key) => {
+  const { [key]: _gone, ...rest } = obj || {}
+  return rest
+}
 
 function loadState() {
   try {
@@ -52,11 +53,6 @@ export function StoreProvider({ collections, children }) {
     setState(next)
   }, [])
 
-  const setCollection = useCallback(
-    (col, docs) => commit((s) => ({ ...s, data: { ...s.data, [col]: docs } })),
-    [commit],
-  )
-
   const reportError = useCallback((e) => {
     console.error(e)
     setSync((s) => ({ ...s, status: 'error', error: e?.message || String(e) }))
@@ -74,34 +70,29 @@ export function StoreProvider({ collections, children }) {
     return onAuth((u) => setUser(u))
   }, [reportError])
 
-  // Réconciliation local ↔ cloud une fois par connexion, puis abonnements temps réel.
+  // Synchro à la connexion, collection par collection (voir lib/syncRunner.js) :
+  // seuls les changements sont relus, sauf la première fois et une fois par mois.
   const uid = user?.uid
   useEffect(() => {
     if (!uid) return
     let cancelled = false
     const unsubs = []
-    // Lire le local AVANT le premier await, sinon les abonnements l'écrasent.
-    const localData = stateRef.current.data
+    const store = { get: () => stateRef.current, commit }
 
     ;(async () => {
       let firstError = null
       for (const col of collections) {
         // Chaque collection a son propre try : une erreur ne bloque pas les autres.
         try {
-          const cloud = await fetchCollection(uid, col)
-          const { merged, toPush } = mergeByUpdatedAt(localData[col] || {}, cloud)
-          await Promise.all(toPush.map((id) => writeDoc(uid, col, id, merged[id])))
-          if (cancelled) return
-          setCollection(col, merged)
-          unsubs.push(
-            watchCollection(uid, col, (docs) => setCollection(col, docs), (e) => reportError(e)),
-          )
+          const stop = await syncCollection({ api: cloud, uid, col, store, onError: reportError, cancelled: () => cancelled })
+          if (cancelled) stop?.()
+          else if (stop) unsubs.push(stop)
         } catch (e) {
           firstError ||= e
           console.error(`Synchronisation de « ${col} » impossible`, e)
         }
+        if (cancelled) return
       }
-      if (cancelled) return
       if (firstError) setSync({ uid, status: 'error', error: firstError.message || String(firstError) })
       else setSync({ uid, status: 'synced', error: null })
     })()
@@ -110,30 +101,43 @@ export function StoreProvider({ collections, children }) {
       cancelled = true
       unsubs.forEach((u) => u())
     }
-  }, [uid, collections, setCollection, reportError])
+  }, [uid, collections, commit, reportError])
+
+  // Sans compte connecté (ou avant que la connexion soit confirmée), le changement attend dans
+  // `outbox` pour partir au cloud à la prochaine synchro.
+  const queue = useCallback(
+    (s, col, ids) => {
+      if (!isFirebaseConfigured || uid) return s.outbox
+      const at = Date.now()
+      const waiting = { ...s.outbox?.[col] }
+      ids.forEach((id) => (waiting[id] = at))
+      return { ...s.outbox, [col]: waiting }
+    },
+    [uid],
+  )
 
   // Écriture : local d'abord, cloud en arrière-plan. Fusion avant écriture (setDoc remplace tout).
   const put = useCallback(
     (col, id, patch) => {
       const existing = stateRef.current.data[col]?.[id] || {}
       const next = clean({ ...existing, ...patch, updatedAt: Date.now() })
-      commit((s) => ({ ...s, data: { ...s.data, [col]: { ...s.data[col], [id]: next } } }))
+      commit((s) => ({
+        ...s,
+        data: { ...s.data, [col]: { ...s.data[col], [id]: next } },
+        outbox: queue(s, col, [id]),
+      }))
       if (uid) writeDoc(uid, col, id, next).catch(reportError)
       return next
     },
-    [commit, uid, reportError],
+    [commit, uid, reportError, queue],
   )
 
   const remove = useCallback(
     (col, id) => {
-      commit((s) => {
-        const docs = { ...s.data[col] }
-        delete docs[id]
-        return { ...s, data: { ...s.data, [col]: docs } }
-      })
+      commit((s) => ({ ...s, data: { ...s.data, [col]: withoutKey(s.data[col], id) }, outbox: queue(s, col, [id]) }))
       if (uid) removeDoc(uid, col, id).catch(reportError)
     },
-    [commit, uid, reportError],
+    [commit, uid, reportError, queue],
   )
 
   const setSetting = useCallback(
@@ -165,16 +169,21 @@ export function StoreProvider({ collections, children }) {
         nextData[col] = merged
         toPush.forEach((id) => writes.push([col, id, merged[id]]))
       }
-      commit((s) => ({ ...s, data: nextData }))
+      commit((s) => {
+        let outbox = s.outbox
+        for (const [col, id] of writes) outbox = queue({ ...s, outbox }, col, [id])
+        return { ...s, data: nextData, outbox }
+      })
       if (uid) await Promise.all(writes.map(([c, i, d]) => writeDoc(uid, c, i, d)))
       return writes.length
     },
-    [commit, uid],
+    [commit, uid, queue],
   )
 
-  // Réinitialiser : vide le local et toutes les collections cloud du compte.
+  // Réinitialiser : vide le local et, avec un compte, toutes ses collections cloud.
+  // Sans compte, seul l'appareil est vidé : la prochaine connexion relira tout le cloud.
   const resetAll = useCallback(async () => {
-    commit((s) => ({ ...s, data: {} }))
+    commit((s) => ({ ...s, data: {}, outbox: {}, cursors: uid ? s.cursors : null }))
     if (uid) await Promise.all(collections.map((col) => wipeCollection(uid, col)))
   }, [commit, uid, collections])
 

@@ -27,7 +27,11 @@ function leadLabel(minutes) {
   return `Dans ${minutes} minute${minutes > 1 ? 's' : ''}`
 }
 
-const list = (value) => (Array.isArray(value) ? value : Object.entries(value || {}).map(([id, doc]) => ({ id, ...doc })))
+// Les éléments supprimés restent dans le cloud sous forme de marque `{ deleted: true }`.
+const list = (value) =>
+  (Array.isArray(value) ? value : Object.entries(value || {}).map(([id, doc]) => ({ id, ...doc }))).filter(
+    (doc) => doc && !doc.deleted,
+  )
 
 export function notifySettings(prefs = {}) {
   const notify = { ...DEFAULT_NOTIFY, ...prefs.notify }
