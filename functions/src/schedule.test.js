@@ -45,6 +45,18 @@ describe('buildSchedule', () => {
     expect(schedule.items[2]).toMatchObject({ url: '#/rappels?ouvrir=r3', tag: 'reminder-r3-2026-12-22' })
   })
 
+  test('rien pour ce qui est marqué comme supprimé', () => {
+    const deleted = buildSchedule(
+      {
+        events: data.events.map((e) => ({ ...e, deleted: true })),
+        reminders: data.reminders.map((r) => ({ ...r, deleted: true })),
+        prefs: {},
+      },
+      NOW,
+    )
+    expect(deleted.items).toEqual([])
+  })
+
   test('recalcul prévu la nuit suivante, à 00 h 01', () => {
     expect(iso(schedule.rebuildAt)).toBe('2026-12-21T23:01:00.000Z')
   })

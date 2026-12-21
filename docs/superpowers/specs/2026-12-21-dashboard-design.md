@@ -51,7 +51,9 @@ synchro « local d'abord ».
 | `meals` | `YYYY-MM-DD` | `midi[{text, recipeId?}], soir[{text, recipeId?}]` |
 | `prefs` | `main` | `theme, nightTheme, firstName` |
 
-Chaque document porte `updatedAt` (fusion « le plus récent gagne »). Groupes d'agenda fixes en v1
+Chaque document porte `updatedAt` (fusion « le plus récent gagne ») et, dans le cloud, `syncedAt`
+(heure du serveur, pour ne relire que les changements). Une suppression laisse une marque
+`{ deleted: true, updatedAt }`. Groupes d'agenda fixes en v1
 (Perso, Travail, Famille, Santé, Loisirs, Administratif).
 
 ## Formats
@@ -123,3 +125,20 @@ d'aide et états vides.
 - Plus de 15 minutes de retard (panne) : la notification n'est plus envoyée.
 - Garde-fou maison plutôt que les alertes Cloud Monitoring (facturées par condition) : avertit à 50 % d'un quota gratuit, met en pause à 90 %.
 - Tout le calcul (heures locales, planning, garde-fou) est indépendant du fuseau du serveur et testé ; un test vérifie que la règle des rappels quotidiens est la même que dans l'app.
+
+### Synchro par changements (ajout du 21 décembre)
+
+But : qu'une ouverture de l'app coûte quelques lectures, pas la collection entière (avant : tout
+relu deux fois à chaque ouverture, environ 1 500 lectures avec 500 recettes).
+
+- Repère par appareil et par collection (`cursors` dans le stockage local) : le plus grand
+  `syncedAt` vu. À l'ouverture, abonnement aux seuls documents `syncedAt > repère`.
+- Relecture complète : la première fois, avec un autre compte, et une fois par mois.
+  Les anciens documents sans `syncedAt` en reçoivent un à la première relecture.
+- Pas de marge sur le repère : une réponse de Firestore contient tout ce qui a été écrit avant
+  elle ; le repère arrondi à la milliseconde inférieure relit le dernier document vu.
+- Nos écritures en attente sortent un instant de la requête (heure serveur pas encore fixée) :
+  les sorties (`removed`) sont ignorées, une vraie suppression arrive comme une marque.
+- Hors connexion : `outbox` garde les identifiants changés ; à la connexion, l'app relit ces
+  seuls documents, fusionne (le plus récent gagne) et envoie ce qui gagne.
+
