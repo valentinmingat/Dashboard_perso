@@ -6,25 +6,21 @@ import { useToday } from '../../app/hooks'
 import { PageHeader } from '../../components/Shell'
 import { Button, Card, Check, EmptyState, GroupDot, IconButton, Input, SectionTitle } from '../../components/ui'
 import { useList, useStore } from '../../store/StoreProvider'
-import { daysBetween, formatFull, formatShort } from '../../lib/dates'
+import { formatShort } from '../../lib/dates'
 import { newId } from '../../lib/ids'
 import { groupOf } from '../agenda/groups'
-import { nextMilestone, progress } from './logic'
+import { achievePatch, deadlineLabel, nextStep, nextStepLine, progress } from './logic'
 import { Timeline, VerticalTimeline } from './Timeline'
 import GoalDialog from './GoalDialog'
 
-export function deadlineLabel(goal, today) {
-  if (!goal.targetDate) return "Pas d'échéance"
-  const d = daysBetween(today, goal.targetDate)
-  if (d < 0) return `Échéance dépassée depuis ${-d} jour${d < -1 ? 's' : ''}`
-  if (d === 0) return "Échéance aujourd'hui"
-  return `Pour le ${formatFull(goal.targetDate)}, dans ${d} jour${d > 1 ? 's' : ''}`
-}
-
-function useToggleMilestone(goal) {
+// Cocher un jalon, ou valider l'objectif lui-même (le drapeau en fin de frise).
+export function useGoalToggles(goal, today) {
   const { put } = useStore()
-  return (m) =>
-    put('goals', goal.id, { milestones: goal.milestones.map((x) => (x.id === m.id ? { ...x, done: !x.done } : x)) })
+  return {
+    onToggle: (m) =>
+      put('goals', goal.id, { milestones: goal.milestones.map((x) => (x.id === m.id ? { ...x, done: !x.done } : x)) }),
+    onToggleGoal: () => put('goals', goal.id, achievePatch(goal, today)),
+  }
 }
 
 export function ActionList({ goal }) {
@@ -71,7 +67,7 @@ export function ActionList({ goal }) {
 }
 
 function GoalFacts({ goal }) {
-  const next = nextMilestone(goal)
+  const next = nextStep(goal)
   return (
     <dl className="space-y-3 text-[0.9375rem]">
       {goal.success && (
@@ -81,8 +77,8 @@ function GoalFacts({ goal }) {
         </div>
       )}
       <div>
-        <dt className="text-sm font-semibold text-muted">Prochain jalon</dt>
-        <dd>{next ? `${next.title}${next.date ? `, ${formatShort(next.date)}` : ''}` : 'Tous les jalons sont atteints.'}</dd>
+        <dt className="text-sm font-semibold text-muted">{next ? next.label : 'Objectif atteint'}</dt>
+        <dd>{next ? `${next.title}${next.date ? `, ${formatShort(next.date)}` : ''}` : 'Tu peux l’archiver depuis « Modifier ».'}</dd>
       </div>
     </dl>
   )
@@ -100,7 +96,7 @@ function Percent({ goal }) {
 
 // Carte complète (tablette, ordinateur).
 function GoalCard({ goal, today, onEdit }) {
-  const toggle = useToggleMilestone(goal)
+  const toggles = useGoalToggles(goal, today)
   const group = groupOf(goal.group)
   return (
     <Card as="article" className="p-6 desktop:p-7">
@@ -120,7 +116,7 @@ function GoalCard({ goal, today, onEdit }) {
         </div>
       </div>
       <div className="mt-6">
-        <Timeline goal={goal} onToggle={toggle} />
+        <Timeline goal={goal} {...toggles} />
       </div>
       <div className="mt-6 grid gap-6 border-t border-line pt-5 big:grid-cols-2">
         <GoalFacts goal={goal} />
@@ -133,7 +129,6 @@ function GoalCard({ goal, today, onEdit }) {
 // Ligne compacte (téléphone) : ouvre le détail.
 function GoalRow({ goal, today }) {
   const pct = Math.round(progress(goal) * 100)
-  const next = nextMilestone(goal)
   return (
     <li>
       <button
@@ -146,9 +141,7 @@ function GoalRow({ goal, today }) {
           <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-line">
             <span className="block h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
           </span>
-          <span className="mt-1.5 block text-sm text-muted">
-            {next ? `Prochain jalon : ${next.title}` : deadlineLabel(goal, today)}
-          </span>
+          <span className="mt-1.5 block text-sm text-muted">{nextStepLine(goal, today)}</span>
         </span>
         <ChevronRight size={18} aria-hidden className="shrink-0 text-muted" />
       </button>
@@ -157,7 +150,7 @@ function GoalRow({ goal, today }) {
 }
 
 function GoalDetail({ goal, today, phone, onEdit }) {
-  const toggle = useToggleMilestone(goal)
+  const toggles = useGoalToggles(goal, today)
   return (
     <>
       <div className="mb-4 flex items-center justify-between gap-2">
@@ -180,7 +173,7 @@ function GoalDetail({ goal, today, phone, onEdit }) {
           <GoalFacts goal={goal} />
           <section>
             <SectionTitle className="mb-3">Jalons</SectionTitle>
-            <VerticalTimeline goal={goal} onToggle={toggle} />
+            <VerticalTimeline goal={goal} {...toggles} />
           </section>
           <ActionList goal={goal} />
         </article>

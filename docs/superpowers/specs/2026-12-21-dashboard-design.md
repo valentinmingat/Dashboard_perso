@@ -46,7 +46,7 @@ synchro « local d'abord ».
 |---|---|---|
 | `events` | id | `title, date, endDate?, allDay, start?, end?, group, note` |
 | `reminders` | id | `title, kind: once/daily/someday, date?, time?, days[] (1=lun…7=dim, vide = tous les jours), important, done, doneOn{date:true}, note` |
-| `goals` | id | `title, success, targetDate?, group, milestones[{id,title,date?,done}], actions[{id,title,done}], archived` |
+| `goals` | id | `title, success, targetDate?, group, milestones[{id,title,date?,done}], actions[{id,title,done}], archived, achieved, achievedOn?` |
 | `recipes` | id | `name, category: entree/plat/dessert/boisson/sauce, servings?, prep?, cook?, ingredients[], steps[], notes` |
 | `meals` | `YYYY-MM-DD` | `midi[{text, recipeId?}], soir[{text, recipeId?}]` |
 | `prefs` | `main` | `theme, nightTheme, firstName` |
@@ -141,4 +141,14 @@ relu deux fois à chaque ouverture, environ 1 500 lectures avec 500 recettes).
   les sorties (`removed`) sont ignorées, une vraie suppression arrive comme une marque.
 - Hors connexion : `outbox` garde les identifiants changés ; à la connexion, l'app relit ces
   seuls documents, fusionne (le plus récent gagne) et envoie ce qui gagne.
+
+### Objectifs : l'objectif comme dernière étape (ajout du 21 décembre)
+
+- La frise se termine toujours par un drapeau, l'objectif lui-même, avec ou sans échéance.
+  Le toucher valide l'objectif (`achieved`, `achievedOn` = le jour) ; le toucher à nouveau annule.
+- Progression : jalons franchis + objectif, sur nombre de jalons + 1. Tous les jalons franchis,
+  la barre n'est pas pleine : il reste l'objectif. Objectif atteint : barre pleine.
+- Sous la barre : « Prochain jalon : … », puis « Prochaine étape : <intitulé de l'objectif> »,
+  puis « Objectif atteint le … ».
+- Fenêtre de modification : bouton « Retirer » à côté de l'échéance quand elle est remplie.
 

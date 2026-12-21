@@ -13,8 +13,7 @@ import { itemsByDay } from '../agenda/items'
 import DayList from '../agenda/DayList'
 import EventDialog from '../agenda/EventDialog'
 import { Timeline } from '../goals/Timeline'
-import { deadlineLabel } from '../goals/Goals'
-import { nextMilestone, progress } from '../goals/logic'
+import { achievePatch, deadlineLabel, nextStepLine, progress } from '../goals/logic'
 import { SLOTS } from '../cuisine/meals'
 import { resolveDish } from '../cuisine/MealWeek'
 
@@ -209,6 +208,7 @@ function GoalsSection({ today, compact }) {
   const active = goals.filter((g) => !g.archived).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
   const toggle = (goal) => (m) =>
     put('goals', goal.id, { milestones: goal.milestones.map((x) => (x.id === m.id ? { ...x, done: !x.done } : x)) })
+  const toggleGoal = (goal) => () => put('goals', goal.id, achievePatch(goal, today))
 
   return (
     <section>
@@ -235,7 +235,6 @@ function GoalsSection({ today, compact }) {
         <ul className="space-y-2.5">
           {active.map((g) => {
             const pct = Math.round(progress(g) * 100)
-            const next = nextMilestone(g)
             return (
               <li key={g.id}>
                 <button
@@ -248,9 +247,7 @@ function GoalsSection({ today, compact }) {
                     <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-line">
                       <span className="block h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
                     </span>
-                    <span className="mt-1.5 block text-sm text-muted">
-                      {next ? `Prochain jalon : ${next.title}` : deadlineLabel(g, today)}
-                    </span>
+                    <span className="mt-1.5 block text-sm text-muted">{nextStepLine(g, today)}</span>
                   </span>
                   <ChevronRight size={18} aria-hidden className="shrink-0 text-muted" />
                 </button>
@@ -273,7 +270,7 @@ function GoalsSection({ today, compact }) {
                 <span className="text-sm text-muted">{deadlineLabel(g, today)}</span>
               </div>
               <div className="mt-5">
-                <Timeline goal={g} onToggle={toggle(g)} />
+                <Timeline goal={g} onToggle={toggle(g)} onToggleGoal={toggleGoal(g)} />
               </div>
             </Card>
           ))}
