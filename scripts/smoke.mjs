@@ -118,13 +118,59 @@ try {
     await page.getByRole('button', { name: 'Fermer la recette' }).click()
     await visible(page.getByRole('radio', { name: 'Repas de la semaine', checked: true }))
   })
-  await step('rappels : ajout rapide puis case cochée', async () => {
+  await step('rappels : « Ajouter un rappel » ouvre la fenêtre, puis case cochée', async () => {
     await tab('Rappels').click()
-    await page.getByLabel('Nouveau rappel').fill('Appeler le garage')
-    await page.getByLabel('Nouveau rappel').press('Enter')
+    await page.getByRole('button', { name: 'Ajouter un rappel', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: 'Nouveau rappel' })
+    await dialog.getByLabel('Rappel', { exact: true }).fill('Appeler le garage')
+    await dialog.getByRole('switch', { name: /Important/ }).click()
+    await dialog.getByRole('button', { name: 'Enregistrer' }).click()
     const box = page.getByRole('checkbox', { name: 'Marquer « Appeler le garage » comme fait' })
     await box.click()
     check((await box.getAttribute('aria-checked')) === 'true', 'rappel non coché')
+  })
+  await step('rappels : l’étoile des importants prend la couleur d’accentuation', async () => {
+    const colors = await page.evaluate(() => {
+      const star = document.querySelector('button[aria-pressed="true"][aria-label="Retirer des importants"] svg')
+      const probe = document.createElement('span')
+      probe.className = 'text-accent'
+      document.body.append(probe)
+      const accent = getComputedStyle(probe).color
+      probe.remove()
+      return { fill: getComputedStyle(star).fill, accent }
+    })
+    check(colors.fill === colors.accent, `étoile ${colors.fill} au lieu de ${colors.accent}`)
+  })
+  await step('rappels : la catégorie choisie dans la fenêtre range le rappel', async () => {
+    await page.getByRole('button', { name: 'Ajouter un rappel', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: 'Nouveau rappel' })
+    await dialog.getByLabel('Rappel', { exact: true }).fill('Acheter des ampoules')
+    await dialog.getByRole('radio', { name: 'Sans échéance' }).click()
+    await dialog.getByRole('button', { name: 'Enregistrer' }).click()
+    check((await page.getByText('Acheter des ampoules').count()) === 0, 'rappel sans échéance affiché dans « Aujourd’hui »')
+    await page.getByRole('button', { name: /^Sans échéance/ }).click()
+    await visible(page.getByText('Acheter des ampoules'))
+  })
+  await step('rappels : la date et l’heure se retirent', async () => {
+    await page.getByRole('button', { name: "Aujourd'hui", exact: false }).first().click()
+    await page.getByRole('button', { name: /^Appeler le garage/ }).click()
+    const dialog = page.getByRole('dialog', { name: 'Modifier le rappel' })
+    await dialog.getByLabel('Heure').fill('14:30')
+    await dialog.getByRole('button', { name: 'Retirer l’heure' }).click()
+    check((await dialog.getByLabel('Heure').inputValue()) === '', 'heure toujours remplie')
+    await dialog.getByRole('button', { name: 'Retirer la date' }).click()
+    await visible(dialog.getByRole('radio', { name: 'Sans échéance', checked: true }))
+    check((await dialog.getByLabel('Date').count()) === 0, 'date toujours affichée')
+    await dialog.getByRole('button', { name: 'Annuler' }).click()
+  })
+  await step('accueil : « Ajouter un rappel » ouvre la création', async () => {
+    await tab('Accueil').click()
+    await page.getByRole('button', { name: 'Ajouter un rappel', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: 'Nouveau rappel' })
+    await dialog.getByLabel('Rappel', { exact: true }).fill('Arroser les plantes')
+    await dialog.getByRole('button', { name: 'Enregistrer' }).click()
+    await visible(page.getByRole('checkbox', { name: 'Marquer « Arroser les plantes » comme fait' }))
+    check((await page.getByText('pour aujourd’hui').count()) + (await page.getByText("pour aujourd'hui").count()) === 0, '« pour aujourd’hui » encore affiché')
   })
   await step('agenda : créer un événement depuis le bouton flottant', async () => {
     await tab('Agenda').click()
@@ -222,8 +268,8 @@ try {
     await visible(mac.getByText('Connecte-toi d’abord', { exact: false }))
   })
   await step('Mac : les raccourcis sont ignorés pendant la saisie', async () => {
-    await mac.goto(`${BASE}#/rappels`)
-    await mac.getByLabel('Nouveau rappel').fill('n')
+    await mac.goto(`${BASE}#/objectifs`)
+    await mac.getByLabel('Nouvelle action').first().fill('n')
     check((await mac.getByRole('dialog').count()) === 0, 'raccourci déclenché pendant la saisie')
   })
   await macCtx.close()

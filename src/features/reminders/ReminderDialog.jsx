@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import { Dialog } from '../../components/Dialog'
-import { Button, Field, Input, Segmented, Textarea, Toggle } from '../../components/ui'
+import { Button, ClearableField, Field, Input, Segmented, Textarea, Toggle } from '../../components/ui'
 import { useStore } from '../../store/StoreProvider'
 import { newId } from '../../lib/ids'
 
@@ -60,6 +60,19 @@ export default function ReminderDialog({ id, initial, today, onClose }) {
     }
   }
 
+  const timeField = (
+    <ClearableField
+      id="reminder-time"
+      label="Heure"
+      hint="Facultative"
+      type="time"
+      value={f.time}
+      onChange={(e) => set({ time: e.target.value })}
+      onClear={() => set({ time: '' })}
+      clearLabel="Retirer l’heure"
+    />
+  )
+
   const toggleDay = (d) => set({ days: f.days.includes(d) ? f.days.filter((x) => x !== d) : [...f.days, d] })
 
   return (
@@ -89,17 +102,30 @@ export default function ReminderDialog({ id, initial, today, onClose }) {
         </Field>
         <div>
           <span className="mb-1.5 block text-sm font-medium">Quand</span>
-          <Segmented label="Quand" options={KINDS} value={f.kind} onChange={(kind) => set({ kind })} className="w-full" />
+          <Segmented
+            label="Quand"
+            options={KINDS}
+            value={f.kind}
+            // Revenir à « Une fois » sans date : aujourd'hui par défaut.
+            onChange={(kind) => set({ kind, ...(kind === 'once' && !f.date ? { date: today } : {}) })}
+            className="w-full"
+          />
         </div>
         {f.kind === 'once' && (
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Date">
-              <Input type="date" value={f.date || ''} onChange={(e) => set({ date: e.target.value })} required />
-            </Field>
-            <Field label="Heure" hint="Facultative">
-              <Input type="time" value={f.time || ''} onChange={(e) => set({ time: e.target.value })} />
-            </Field>
-          </div>
+          <>
+            {/* Un rappel sans date est « Sans échéance » : retirer la date l'y range. */}
+            <ClearableField
+              id="reminder-date"
+              label="Date"
+              type="date"
+              value={f.date}
+              onChange={(e) => set({ date: e.target.value })}
+              onClear={() => set({ kind: 'someday', date: null })}
+              clearLabel="Retirer la date"
+              required
+            />
+            {timeField}
+          </>
         )}
         {f.kind === 'daily' && (
           <>
@@ -123,9 +149,7 @@ export default function ReminderDialog({ id, initial, today, onClose }) {
               </div>
               <p className="mt-1.5 text-xs text-muted">Aucun jour choisi : tous les jours.</p>
             </fieldset>
-            <Field label="Heure" hint="Facultative">
-              <Input type="time" value={f.time || ''} onChange={(e) => set({ time: e.target.value })} className="max-w-40" />
-            </Field>
+            {timeField}
           </>
         )}
         <Toggle

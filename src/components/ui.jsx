@@ -1,4 +1,4 @@
-import { Check as CheckIcon } from 'lucide-react'
+import { Check as CheckIcon, X } from 'lucide-react'
 
 // Composants d'interface partagés, aux couleurs du thème actif.
 
@@ -59,6 +59,26 @@ export function Field({ label, hint, children, className = '' }) {
   )
 }
 
+// Champ date ou heure, avec « Retirer » à côté quand il est rempli.
+export function ClearableField({ id, label, hint, value, onChange, onClear, clearLabel, className = '', ...inputProps }) {
+  return (
+    <div className={className}>
+      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-ink">
+        {label}
+      </label>
+      <div className="flex items-center gap-2">
+        <Input id={id} value={value || ''} onChange={onChange} className="min-w-0 flex-1" {...inputProps} />
+        {value && (
+          <Button variant="secondary" onClick={onClear} aria-label={clearLabel} className="shrink-0">
+            <X size={16} aria-hidden /> Retirer
+          </Button>
+        )}
+      </div>
+      {hint && <span className="mt-1 block text-xs text-muted">{hint}</span>}
+    </div>
+  )
+}
+
 export function Segmented({ options, value, onChange, label, className = '', size = 'md' }) {
   return (
     <div role="radiogroup" aria-label={label} className={`inline-flex gap-1 rounded-control bg-track p-1 ${className}`}>
@@ -71,7 +91,7 @@ export function Segmented({ options, value, onChange, label, className = '', siz
             role="radio"
             aria-checked={on}
             onClick={() => onChange(o.value)}
-            className={`flex-1 rounded-[0.55rem] px-3 font-medium whitespace-nowrap transition-colors ${
+            className={`flex-1 rounded-[0.55rem] px-2 leading-tight font-medium text-balance transition-colors big:px-3 ${
               size === 'sm' ? 'min-h-8 text-sm' : 'min-h-9 text-sm desktop:min-h-8'
             } ${on ? 'bg-card text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
           >
