@@ -98,3 +98,19 @@ Ordinateur — Accueil                       Téléphone — Accueil
 
 Détails d'espacement, icônes, animations discrètes (respect de « réduire les animations »), textes
 d'aide et états vides.
+
+## Décisions prises pendant la réalisation
+
+- **Détection de l'iPad** : en plus du pointeur « grossier », un iPad se reconnaît à ses points de
+  contact multiples alors qu'il se présente comme un Mac (`MacIntel`). Il garde donc son interface de
+  tablette même avec un trackpad. Un PC tactile avec souris garde l'interface d'ordinateur.
+- **Accueil** : sur Mac, objectifs et sept prochains jours à gauche, journée et menu à droite
+  (colonnes équilibrées). Sur iPad, la journée et le menu côte à côte, puis les objectifs en pleine
+  largeur, pour que les frises de jalons restent entières.
+- **Contraste** : un fond « piste » (sélecteurs segmentés) est calculé par thème, et le texte
+  secondaire est ajusté pour rester à 4,5:1 sur ce fond et sur le fond teinté de l'accent.
+  Les éléments faits sont barrés et grisés, jamais rendus transparents.
+- **Agenda** : dans une journée, ce qui est fait passe après ce qui reste à faire.
+- **Recettes** : deux recettes ne peuvent pas porter le même nom (accents et majuscules ignorés),
+  puisque les repas s'y relient par le nom au moment de la saisie.
+- **Icône de l'app** : « D » italique en Bodoni Moda, lin sur vert nacré, souligné laiton.
