@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Archive, Plus, Trash2, X } from 'lucide-react'
 import { Dialog } from '../../components/Dialog'
-import { Button, Field, GroupDot, IconButton, Input, Textarea } from '../../components/ui'
+import { Button, ClearableField, Field, GroupDot, IconButton, Input, Textarea } from '../../components/ui'
 import { useStore } from '../../store/StoreProvider'
 import { newId } from '../../lib/ids'
 import { GROUPS } from '../agenda/groups'
@@ -87,20 +87,16 @@ export default function GoalDialog({ id, onClose, onDeleted }) {
           <Textarea rows={2} value={f.success || ''} onChange={(e) => set({ success: e.target.value })} placeholder="Finir les 21 km en moins de 2 h" />
         </Field>
         <div className="grid gap-4 big:grid-cols-2">
-          <div>
-            <label htmlFor="goal-target" className="mb-1.5 block text-sm font-medium text-ink">
-              Échéance
-            </label>
-            <div className="flex items-center gap-2">
-              <Input id="goal-target" type="date" value={f.targetDate || ''} onChange={(e) => set({ targetDate: e.target.value })} />
-              {f.targetDate && (
-                <Button variant="secondary" onClick={() => set({ targetDate: '' })} aria-label="Retirer l’échéance" className="shrink-0">
-                  <X size={16} aria-hidden /> Retirer
-                </Button>
-              )}
-            </div>
-            <span className="mt-1 block text-xs text-muted">Facultative</span>
-          </div>
+          <ClearableField
+            id="goal-target"
+            label="Échéance"
+            hint="Facultative"
+            type="date"
+            value={f.targetDate}
+            onChange={(e) => set({ targetDate: e.target.value })}
+            onClear={() => set({ targetDate: '' })}
+            clearLabel="Retirer l’échéance"
+          />
           <fieldset>
             <legend className="mb-1.5 text-sm font-medium">Domaine</legend>
             <div className="flex flex-wrap gap-1.5">

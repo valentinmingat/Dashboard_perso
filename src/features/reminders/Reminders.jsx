@@ -4,12 +4,12 @@ import { useFormFactor } from '../../app/formFactor'
 import { navigate } from '../../app/router'
 import { useToday } from '../../app/hooks'
 import { PageHeader } from '../../components/Shell'
-import { Button, Check, Chip, Input } from '../../components/ui'
+import { Button, Check, Chip } from '../../components/ui'
 import { useList, useStore } from '../../store/StoreProvider'
 import { addDays, capitalize, formatLong, relativeDay } from '../../lib/dates'
-import { newId } from '../../lib/ids'
 import { LISTS, isDoneOn, isOverdue, listFor, scheduleLabel, togglePatch } from './logic'
 import ReminderDialog from './ReminderDialog'
+import AddReminder from './AddReminder'
 
 const ICONS = { today: Sun, important: Star, planned: CalendarClock, daily: Repeat, someday: Lightbulb, done: CircleCheck }
 
@@ -63,28 +63,9 @@ function ReminderRow({ r, today, onOpen }) {
         onClick={() => put('reminders', r.id, { important: !r.important })}
         className="grid size-11 shrink-0 place-items-center"
       >
-        <Star size={18} aria-hidden className={r.important ? 'fill-accent-2 text-accent-2-ink' : 'text-muted'} />
+        <Star size={18} aria-hidden className={r.important ? 'fill-accent text-accent-ink' : 'text-muted'} />
       </button>
     </li>
-  )
-}
-
-function QuickAdd({ list, today }) {
-  const { put } = useStore()
-  const [title, setTitle] = useState('')
-  const add = (e) => {
-    e.preventDefault()
-    if (!title.trim()) return
-    put('reminders', newId(), { title: title.trim(), important: false, done: false, createdAt: Date.now(), ...quickDefaults(list, today) })
-    setTitle('')
-  }
-  return (
-    <form onSubmit={add} className="flex gap-2">
-      <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ajouter un rappel" aria-label="Nouveau rappel" />
-      <Button type="submit" variant="secondary" disabled={!title.trim()} aria-label="Ajouter">
-        <Plus size={18} aria-hidden />
-      </Button>
-    </form>
   )
 }
 
@@ -154,7 +135,7 @@ export default function Reminders({ route }) {
           {list === 'today' && <p className="text-sm text-muted">{capitalize(formatLong(today))}</p>}
         </div>
       )}
-      {list !== 'done' && <QuickAdd list={list} today={today} />}
+      {list !== 'done' && <AddReminder onClick={() => setDialog({ initial: quickDefaults(list, today) })} />}
       {items.length ? (
         <ul className="mt-2">
           {items.map((r) => (

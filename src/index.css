@@ -67,6 +67,18 @@
     outline: 2px solid var(--accent-ink);
     outline-offset: 2px;
   }
+  /* Safari sur iPhone : les champs date et heure gardent une largeur minimale et centrent
+     leur valeur ; sans apparence native, ils suivent la largeur prévue et s'alignent à gauche. */
+  @supports (-webkit-touch-callout: none) {
+    input[type='date'],
+    input[type='time'] {
+      -webkit-appearance: none;
+      min-width: 0;
+    }
+  }
+  ::-webkit-date-and-time-value {
+    text-align: left;
+  }
   button,
   [role="button"],
   summary {

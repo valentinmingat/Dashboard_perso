@@ -7,8 +7,9 @@ import { PageHeader } from '../../components/Shell'
 import { Button, Card, Check, EmptyState, IconButton, Panel, SectionTitle } from '../../components/ui'
 import { useCollection, useList, usePrefs, useStore } from '../../store/StoreProvider'
 import { addDays, capitalize, formatLong, isoWeek, relativeDay } from '../../lib/dates'
-import { newId } from '../../lib/ids'
 import { isDoneOn, isOverdue, listFor, scheduleLabel, togglePatch } from '../reminders/logic'
+import AddReminder from '../reminders/AddReminder'
+import ReminderDialog from '../reminders/ReminderDialog'
 import { itemsByDay } from '../agenda/items'
 import DayList from '../agenda/DayList'
 import EventDialog from '../agenda/EventDialog'
@@ -28,7 +29,7 @@ function greeting(date = new Date()) {
 function TodayPanel({ today, items, onOpen }) {
   const { put } = useStore()
   const reminders = useList('reminders')
-  const [title, setTitle] = useState('')
+  const [adding, setAdding] = useState(false)
   const list = listFor('today', reminders, today)
   const agenda = (items[today] || []).filter((i) => i.type !== 'reminder')
   const todo = list.filter((r) => !isDoneOn(r, today)).length
@@ -36,13 +37,6 @@ function TodayPanel({ today, items, onOpen }) {
   const summary =
     [events && plural(events, 'événement'), todo && `${plural(todo, 'rappel')} à faire`].filter(Boolean).join(', ') ||
     (list.length ? 'Tous les rappels sont faits' : 'Rien de prévu')
-
-  const add = (e) => {
-    e.preventDefault()
-    if (!title.trim()) return
-    put('reminders', newId(), { title: title.trim(), kind: 'once', date: today, important: false, done: false, createdAt: Date.now() })
-    setTitle('')
-  }
 
   return (
     <Panel className="p-5 big:p-7">
@@ -83,16 +77,10 @@ function TodayPanel({ today, items, onOpen }) {
           })}
         </ul>
       )}
-      <form onSubmit={add} className="mt-4">
-        <input
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          aria-label="Nouveau rappel pour aujourd'hui"
-          placeholder="Ajouter un rappel pour aujourd'hui"
-          enterKeyHint="done"
-          className="min-h-11 w-full rounded-control border border-panel-line bg-transparent px-3 text-base text-panel-ink placeholder:text-panel-muted focus:border-panel-ink focus:outline-none desktop:min-h-10 desktop:text-[0.9375rem]"
-        />
-      </form>
+      <div className="mt-4">
+        <AddReminder tone="panel" onClick={() => setAdding(true)} />
+      </div>
+      {adding && <ReminderDialog today={today} onClose={() => setAdding(false)} />}
     </Panel>
   )
 }

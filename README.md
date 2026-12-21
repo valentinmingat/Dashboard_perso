@@ -9,7 +9,7 @@ Application web installable (PWA), sans serveur : hébergée sur GitHub Pages, c
 
 - **Accueil** : la journée (rendez-vous et rappels, cochables), le menu du jour, les sept prochains jours et les objectifs en cours.
 - **Agenda** : vues jour, semaine et mois, numéros de semaine ISO, groupes de couleur. Affiche aussi les rappels datés et les jalons d'objectifs.
-- **Rappels** : ponctuels, quotidiens (tous les jours ou certains jours), sans échéance, importants.
+- **Rappels** : ponctuels, quotidiens (tous les jours ou certains jours), sans échéance, importants. « Ajouter un rappel » ouvre directement la fenêtre de création, sur la liste affichée comme sur l'accueil ; la date et l'heure se retirent d'un bouton.
 - **Objectifs** : objectifs à long terme découpés en jalons datés, frise de progression, prochaines actions.
 - **Cuisine** : carnet de recettes (ordre alphabétique, filtres entrées, plats, desserts, boissons, sauces et accompagnements ; recette en plein écran) et repas de la semaine avec autocomplétion sur le carnet.
 - **Thèmes** : 23 palettes claires et sombres, thème de nuit automatique. Thème par défaut : lin et vert nacré (RAL 6035).
