@@ -87,3 +87,39 @@ Pour ajouter un thème : une ligne dans `src/theme/palettes.js`.
 
 Chaque push sur `main` lance le lint, les tests et le build, puis déploie sur GitHub Pages (`.github/workflows/deploy.yml`).
 Réglage du dépôt : Settings → Pages → Source = « GitHub Actions ».
+
+## Notifications (Cloud Functions)
+
+Les rappels avec une heure arrivent à cette heure-là, les événements avec une heure de début quelques minutes avant (réglable dans Réglages → Notifications). Sur iPhone et iPad, il faut ouvrir l'app depuis l'écran d'accueil (iOS 16.4 ou plus).
+
+Comment ça marche (`functions/`) :
+
+- `notificationsOnWrite` : à chaque modification d'un rappel, d'un événement, des préférences ou des appareils, recalcule le planning du compte (`_push/{uid}`, illisible depuis l'app). Une demande d'essai (`users/{uid}/pushTests`) envoie aussitôt une notification.
+- `notificationsMinute` : chaque minute, lit les seuls plannings arrivés à échéance et envoie les notifications (Web Push chiffré, clés VAPID créées au premier passage : privée dans `_server/vapid`, publique dans `public/push`).
+- Garde-fou, à la 7e minute de chaque heure : lit la consommation dans Cloud Monitoring et la compare aux quotas gratuits. À 50 % d'un quota, notification d'avertissement ; à 90 %, les notifications se mettent en pause jusqu'à la remise à zéro (minuit heure du Pacifique, 9 h à Paris, ou début du mois).
+- `maxInstances: 1` : une seule instance par fonction, impossible de s'emballer en parallèle.
+
+Consommation prévue, très en dessous des quotas gratuits : environ 45 000 appels de fonction par mois (2 % de 2 millions), 1 500 lectures Firestore par jour (3 % de 50 000), 1 tâche planifiée sur 3 gratuites.
+
+### Mise en ligne (une fois, puis à chaque changement dans `functions/`)
+
+1. Console Firebase → passer au forfait Blaze, puis ⚙ → Utilisation et facturation → Détails et paramètres → alerte de budget à 1 €.
+2. Ouvrir Cloud Shell (console.cloud.google.com, projet `dashboard-perso-ee458`, icône `>_` en haut à droite) et lancer :
+
+   ```bash
+   git clone https://github.com/valentinmingat/Dashboard_perso.git && cd Dashboard_perso
+   (cd functions && npm ci)
+   npx firebase-tools@latest login --no-localhost
+   npx firebase-tools@latest deploy --only functions,firestore:rules --project dashboard-perso-ee458
+   ```
+
+   Au premier déploiement, Firebase active les services nécessaires et demande combien de jours garder les images des fonctions : garder la valeur proposée (elles ne coûtent alors rien).
+3. Attendre une minute, puis sur chaque appareil : Réglages → Notifications → « Activer sur cet appareil », puis « M'envoyer un essai ».
+
+Si une notification « Je n'arrive pas à lire la consommation Firebase (PERMISSION_DENIED) » arrive, donner au compte de service des fonctions le droit de lire la consommation (Cloud Shell) :
+
+```bash
+gcloud projects add-iam-policy-binding dashboard-perso-ee458 --member=serviceAccount:182580849547-compute@developer.gserviceaccount.com --role=roles/monitoring.viewer
+```
+
+Pour tout arrêter : console Google Cloud → Cloud Scheduler → suspendre la tâche `firebase-schedule-notificationsMinute-europe-west1`.

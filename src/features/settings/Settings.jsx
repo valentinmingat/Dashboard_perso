@@ -6,6 +6,7 @@ import { Button, Card, Field, Input, Note, SectionTitle } from '../../components
 import SyncBadge from '../../components/SyncBadge'
 import { usePrefs, useStore } from '../../store/StoreProvider'
 import { isFirebaseConfigured } from '../../lib/firebaseConfig'
+import Notifications from './Notifications'
 import { completeWithPastedLink, getPendingEmail, sendLink, signOut } from '../../lib/auth'
 
 function Section({ title, children }) {
@@ -237,6 +238,9 @@ export default function Settings() {
         </Section>
         <Section title="Compte et synchronisation">
           <Account />
+        </Section>
+        <Section title="Notifications">
+          <Notifications />
         </Section>
         <Section title="Données">
           <DataTools />
