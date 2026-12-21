@@ -1,28 +1,53 @@
-import { StoreProvider, useStore } from './store/StoreProvider'
-import { collections, findModule } from './modules'
-import { useHashRoute } from './lib/useHashRoute'
-import { useTheme } from './lib/useTheme'
-import Layout from './components/Layout'
-import Home from './pages/Home'
-import Settings from './pages/Settings'
+import { useEffect } from 'react'
+import { StoreProvider, usePrefs } from './store/StoreProvider'
+import { FormFactorProvider } from './app/formFactor'
+import { useRoute } from './app/router'
+import { useAppliedTheme } from './theme/applyTheme'
+import Shell from './components/Shell'
+import Home from './features/home/Home'
+import Agenda from './features/agenda/Agenda'
+import Reminders from './features/reminders/Reminders'
+import Goals from './features/goals/Goals'
+import Cuisine from './features/cuisine/Cuisine'
+import Themes from './features/themes/Themes'
+import Settings from './features/settings/Settings'
 
-function Shell() {
-  const route = useHashRoute()
-  const { settings } = useStore()
-  useTheme(settings.theme)
+// Collections Firestore (users/{uid}/<collection>/…) synchronisées par le store.
+const COLLECTIONS = ['events', 'reminders', 'goals', 'recipes', 'meals', 'prefs']
 
-  const mod = findModule(route)
-  let page = <Home />
-  if (route === 'settings') page = <Settings />
-  else if (mod) page = <mod.Page />
+const PAGES = {
+  accueil: Home,
+  agenda: Agenda,
+  rappels: Reminders,
+  objectifs: Goals,
+  cuisine: Cuisine,
+  themes: Themes,
+  reglages: Settings,
+}
 
-  return <Layout route={route}>{page}</Layout>
+function Routed() {
+  const route = useRoute()
+  const [prefs] = usePrefs()
+  useAppliedTheme(prefs)
+
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [route.page])
+
+  const Page = PAGES[route.page] || Home
+  return (
+    <Shell page={PAGES[route.page] ? route.page : 'accueil'}>
+      <Page route={route} />
+    </Shell>
+  )
 }
 
 export default function App() {
   return (
-    <StoreProvider collections={collections}>
-      <Shell />
+    <StoreProvider collections={COLLECTIONS}>
+      <FormFactorProvider>
+        <Routed />
+      </FormFactorProvider>
     </StoreProvider>
   )
 }

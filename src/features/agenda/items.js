@@ -1,4 +1,4 @@
-import { addDays } from '../../lib/dates'
+import { addDays, capitalize, formatLong } from '../../lib/dates'
 
 // Tout ce qui a une date, rangé par jour entre `from` et `to` :
 // événements (y compris sur plusieurs jours), rappels ponctuels et jalons d'objectifs.
@@ -37,8 +37,31 @@ export function itemsByDay(data, from, to) {
     }
   }
 
+  // Ce qui reste à faire d'abord (sans heure, puis par heure) ; ce qui est fait à la fin.
   for (const list of Object.values(days)) {
-    list.sort((a, b) => (a.time || '').localeCompare(b.time || '') || a.title.localeCompare(b.title, 'fr'))
+    list.sort(
+      (a, b) =>
+        Number(Boolean(a.done)) - Number(Boolean(b.done)) ||
+        (a.time || '').localeCompare(b.time || '') ||
+        a.title.localeCompare(b.title, 'fr'),
+    )
   }
   return days
+}
+
+// Nom d'une case de la vue mois pour les lecteurs d'écran :
+// « Mardi 22 décembre, 2 événements, 1 rappel, 1 jalon », ou « …, rien de prévu ».
+const KINDS = [
+  ['event', 'événement'],
+  ['reminder', 'rappel'],
+  ['milestone', 'jalon'],
+]
+
+export function describeDay(key, list = [], today) {
+  const counts = KINDS.map(([type, word]) => [list.filter((i) => i.type === type).length, word])
+    .filter(([n]) => n > 0)
+    .map(([n, word]) => `${n} ${word}${n > 1 ? 's' : ''}`)
+  return [capitalize(formatLong(key)), key === today && "aujourd'hui", ...(counts.length ? counts : ['rien de prévu'])]
+    .filter(Boolean)
+    .join(', ')
 }

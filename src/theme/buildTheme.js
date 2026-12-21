@@ -39,6 +39,8 @@ export function buildTheme(p) {
   const accent = fillWithText(p.accent, light, deep)
   const accent2 = fillWithText(p.accent2, light, deep)
   const accentSoft = mix(p.accent, p.card, dark ? 0.2 : 0.12)
+  // Fond des sélecteurs (onglets segmentés), légèrement plus soutenu que la page.
+  const track = mix(p.ink, p.canvas, dark ? 0.08 : 0.06)
   const panelInk = textOn(p.panel, [light, deep])
 
   const groups = {}
@@ -55,7 +57,8 @@ export function buildTheme(p) {
     line: mix(p.ink, p.card, dark ? 0.16 : 0.13),
     lineStrong: ensureContrast(mix(p.ink, p.card, 0.4), [p.card, p.canvas], 3, p.ink),
     ink: p.ink,
-    muted: ensureContrast(mix(p.ink, p.card, 0.7), surfaces, 4.5, p.ink),
+    track,
+    muted: ensureContrast(mix(p.ink, p.card, 0.7), [...surfaces, track, accentSoft], 4.5, p.ink),
     accent: accent.fill,
     onAccent: accent.text,
     accentSoft,
@@ -77,6 +80,7 @@ const VAR_NAMES = {
   canvas: '--canvas',
   card: '--card',
   card2: '--card-2',
+  track: '--track',
   line: '--line',
   lineStrong: '--line-strong',
   ink: '--ink',

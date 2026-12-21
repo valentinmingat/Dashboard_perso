@@ -2,9 +2,10 @@
 
 /* Formats d'affichage : posés sur <html> par useFormFactor (data-form, data-orient). */
 @custom-variant phone (&:where([data-form="phone"], [data-form="phone"] *));
+/* « big » (tablette et ordinateur) avant « tablet » et « desktop » : ces deux-là priment. */
+@custom-variant big (&:where([data-form="tablet"], [data-form="tablet"] *, [data-form="desktop"], [data-form="desktop"] *));
 @custom-variant tablet (&:where([data-form="tablet"], [data-form="tablet"] *));
 @custom-variant desktop (&:where([data-form="desktop"], [data-form="desktop"] *));
-@custom-variant big (&:where([data-form="tablet"], [data-form="tablet"] *, [data-form="desktop"], [data-form="desktop"] *));
 @custom-variant landscape (&:where([data-orient="landscape"], [data-orient="landscape"] *));
 @custom-variant portrait (&:where([data-orient="portrait"], [data-orient="portrait"] *));
 /* Thème sombre = thème dont le fond est foncé (data-mode posé par le thème actif). */
@@ -15,6 +16,7 @@
   --color-canvas: var(--canvas);
   --color-card: var(--card);
   --color-card-2: var(--card-2);
+  --color-track: var(--track);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
   --color-ink: var(--ink);
@@ -102,5 +104,15 @@
   }
   .no-scrollbar::-webkit-scrollbar {
     display: none;
+  }
+}
+
+@theme {
+  --animate-sheet: sheet-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  @keyframes sheet-in {
+    from {
+      opacity: 0;
+      transform: translateY(1.25rem);
+    }
   }
 }

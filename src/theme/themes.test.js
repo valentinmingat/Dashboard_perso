@@ -18,6 +18,12 @@ describe.each(PALETTES.map((p) => [p.name, p]))('thème « %s »', (_name, palet
     for (const bg of surfaces) expect(contrast(color, bg)).toBeGreaterThanOrEqual(4.5)
   })
 
+  test('texte secondaire lisible sur les fonds teintés (sélecteurs, fond accent)', () => {
+    expect(t.track).toMatch(/^#[0-9A-F]{6}$/)
+    expect(contrast(t.muted, t.track)).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(t.muted, t.accentSoft)).toBeGreaterThanOrEqual(4.5)
+  })
+
   test('accent en texte lisible sur le fond teinté accent', () => {
     expect(contrast(t.accentInk, t.accentSoft)).toBeGreaterThanOrEqual(4.5)
   })

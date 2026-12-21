@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { isFirebaseConfigured } from '../lib/firebaseConfig'
+import { DEFAULT_THEME_ID } from '../theme/palettes'
 import { completeFromUrl, onAuth } from '../lib/auth'
 import {
   clean,
@@ -13,12 +14,17 @@ import {
 
 // État local versionné : { version, settings, data: { [collection]: { [id]: doc } } }
 const STORAGE_KEY = 'dashboard:v1'
-const emptyState = () => ({ version: 1, settings: { theme: 'system' }, data: {} })
+// `settings` reste propre à l'appareil ; les préférences partagées sont dans data.prefs.main.
+const emptyState = () => ({ version: 1, settings: {}, data: {} })
 
 function loadState() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY))
-    if (saved?.version === 1) return { ...emptyState(), ...saved }
+    if (saved?.version === 1) {
+      // L'ancien réglage de thème (clair / sombre / système) est remplacé par les thèmes.
+      const { theme: _oldTheme, ...settings } = saved.settings || {}
+      return { ...emptyState(), ...saved, settings }
+    }
   } catch {
     // stockage illisible : on repart de zéro
   }
@@ -26,6 +32,11 @@ function loadState() {
 }
 
 const StoreContext = createContext(null)
+
+export const DEFAULT_PREFS = { theme: DEFAULT_THEME_ID, nightTheme: null, firstName: '' }
+
+// Lecture directe (avant le premier rendu) des préférences enregistrées sur l'appareil.
+export const storedPrefs = () => ({ ...DEFAULT_PREFS, ...loadState().data.prefs?.main })
 
 export function StoreProvider({ collections, children }) {
   const [state, setState] = useState(loadState)
@@ -199,5 +210,21 @@ export function useStore() {
   return ctx
 }
 
-// Raccourci : les documents d'une collection.
-export const useCollection = (col) => useStore().data[col] || {}
+// Raccourcis : les documents d'une collection (objet par id, ou liste avec l'id).
+export const useCollection = (col) => useStore().data[col] || EMPTY
+
+export function useList(col) {
+  const docs = useCollection(col)
+  return useMemo(() => Object.entries(docs).map(([id, doc]) => ({ ...doc, id })), [docs])
+}
+
+// Préférences partagées entre appareils (thème, prénom…).
+export function usePrefs() {
+  const { data, put } = useStore()
+  const stored = data.prefs?.main
+  const prefs = useMemo(() => ({ ...DEFAULT_PREFS, ...stored }), [stored])
+  const setPrefs = useCallback((patch) => put('prefs', 'main', patch), [put])
+  return [prefs, setPrefs]
+}
+
+const EMPTY = {}

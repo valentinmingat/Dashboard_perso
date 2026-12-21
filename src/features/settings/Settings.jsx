@@ -1,10 +1,51 @@
 import { useRef, useState } from 'react'
 import { Download, LogOut, Mail, Trash2, Upload } from 'lucide-react'
-import { useStore } from '../store/StoreProvider'
-import { isFirebaseConfigured } from '../lib/firebaseConfig'
-import { completeWithPastedLink, getPendingEmail, sendLink, signOut } from '../lib/auth'
-import { Button, Input, Note, Section } from '../components/ui'
-import SyncBadge from '../components/SyncBadge'
+import { useFormFactor } from '../../app/formFactor'
+import { PageHeader } from '../../components/Shell'
+import { Button, Card, Field, Input, Note, SectionTitle } from '../../components/ui'
+import SyncBadge from '../../components/SyncBadge'
+import { usePrefs, useStore } from '../../store/StoreProvider'
+import { isFirebaseConfigured } from '../../lib/firebaseConfig'
+import { completeWithPastedLink, getPendingEmail, sendLink, signOut } from '../../lib/auth'
+
+function Section({ title, children }) {
+  return (
+    <section className="break-inside-avoid">
+      <SectionTitle className="mb-3">{title}</SectionTitle>
+      <Card className="space-y-4 p-5 big:p-6">{children}</Card>
+    </section>
+  )
+}
+
+function Profile() {
+  const [prefs, setPrefs] = usePrefs()
+  const [name, setName] = useState(prefs.firstName || '')
+  const save = () => {
+    const clean = name.trim()
+    if (clean !== (prefs.firstName || '')) setPrefs({ firstName: clean })
+  }
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        save()
+        e.target.querySelector('input')?.blur()
+      }}
+    >
+      <Field label="Prénom" hint="Il s'affiche sur l'accueil, sur tous tes appareils.">
+        <Input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onBlur={save}
+          autoComplete="given-name"
+          autoCapitalize="words"
+          enterKeyHint="done"
+          placeholder="Ton prénom"
+        />
+      </Field>
+    </form>
+  )
+}
 
 function Account() {
   const { user, sync } = useStore()
@@ -27,26 +68,21 @@ function Account() {
   }
 
   if (!isFirebaseConfigured) {
-    return (
-      <Note>
-        La synchronisation n'est pas encore configurée. Tes données restent sur cet appareil.
-      </Note>
-    )
+    return <Note>La synchronisation n'est pas configurée. Tes données restent sur cet appareil.</Note>
   }
-
   if (user === undefined) return <Note>Vérification du compte…</Note>
 
   if (user) {
     return (
       <>
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-sm text-slate-600 dark:text-slate-400">Connecté en tant que</p>
+            <p className="text-sm text-muted">Connecté avec</p>
             <p className="truncate font-medium">{user.email}</p>
           </div>
           <SyncBadge />
         </div>
-        {sync.error && <Note tone="error">Erreur de synchronisation : {sync.error}</Note>}
+        {sync.error && <Note tone="error">La synchronisation a échoué : {sync.error}</Note>}
         <Button variant="secondary" onClick={() => signOut()}>
           <LogOut size={16} aria-hidden /> Se déconnecter
         </Button>
@@ -56,8 +92,9 @@ function Account() {
 
   return (
     <>
-      <p className="text-sm text-slate-700 dark:text-slate-300">
-        Connecte-toi pour retrouver tes données sur tous tes appareils. Pas de mot de passe : tu reçois un lien par e-mail.
+      <p className="text-[0.9375rem]">
+        Connecte-toi pour retrouver tes données sur ton iPhone, ton iPad et ton Mac. Pas de mot de passe : tu reçois un lien
+        par e-mail.
       </p>
       <form
         className="space-y-2"
@@ -80,13 +117,14 @@ function Account() {
         </Button>
       </form>
 
-      <details className="rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-700">
-        <summary className="min-h-9 cursor-pointer py-2 font-medium">App installée sur iPhone ?</summary>
-        <p className="mb-2 text-slate-700 dark:text-slate-300">
-          Le lien s'ouvre dans Safari, pas dans l'app. Copie le lien depuis l'e-mail (appui long → Copier) et colle-le ici.
+      <details className="rounded-control border border-line px-3 py-1 text-[0.9375rem]">
+        <summary className="min-h-10 cursor-pointer py-2 font-medium">App installée sur l'écran d'accueil de l'iPhone ?</summary>
+        <p className="mb-3 text-muted">
+          Le lien s'ouvre dans Safari, pas dans l'app. Dans l'e-mail, appuie longuement sur le lien, choisis Copier, puis colle-le
+          ici.
         </p>
         <form
-          className="space-y-2 pb-2"
+          className="space-y-2 pb-3"
           onSubmit={run(async () => {
             await completeWithPastedLink(email.trim(), link.trim())
             return { tone: 'success', text: 'Connexion réussie.' }
@@ -111,38 +149,6 @@ function Account() {
   )
 }
 
-function Appearance() {
-  const { settings, setSetting } = useStore()
-  const options = [
-    ['system', 'Système'],
-    ['light', 'Clair'],
-    ['dark', 'Sombre'],
-  ]
-  return (
-    <div className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800" role="radiogroup" aria-label="Thème">
-      {options.map(([value, label]) => {
-        const on = settings.theme === value
-        return (
-          <button
-            key={value}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            onClick={() => setSetting('theme', value)}
-            className={`min-h-10 rounded-lg text-sm font-medium ${
-              on
-                ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-950 dark:text-slate-100'
-                : 'text-slate-700 dark:text-slate-300'
-            }`}
-          >
-            {label}
-          </button>
-        )
-      })}
-    </div>
-  )
-}
-
 function DataTools() {
   const { exportData, importData, resetAll, user } = useStore()
   const fileRef = useRef(null)
@@ -163,14 +169,14 @@ function DataTools() {
     if (!file) return
     try {
       const n = await importData(JSON.parse(await file.text()))
-      setMsg({ tone: 'success', text: `${n} élément(s) importé(s).` })
+      setMsg({ tone: 'success', text: n ? `${n} élément${n > 1 ? 's' : ''} importé${n > 1 ? 's' : ''}.` : 'Rien de nouveau dans ce fichier.' })
     } catch (err) {
-      setMsg({ tone: 'error', text: err.message })
+      setMsg({ tone: 'error', text: err instanceof SyntaxError ? "Ce fichier n'est pas lisible." : err.message })
     }
   }
 
   const doReset = async () => {
-    const where = user ? 'sur cet appareil ET dans le cloud' : 'sur cet appareil'
+    const where = user ? 'sur cet appareil et dans ton compte' : 'sur cet appareil'
     if (!window.confirm(`Effacer toutes tes données ${where} ? Cette action est définitive.`)) return
     try {
       await resetAll()
@@ -182,6 +188,9 @@ function DataTools() {
 
   return (
     <>
+      <p className="text-[0.9375rem] text-muted">
+        Une sauvegarde contient tes rendez-vous, rappels, objectifs, recettes, repas et préférences.
+      </p>
       <div className="grid grid-cols-2 gap-2">
         <Button variant="secondary" onClick={doExport}>
           <Download size={16} aria-hidden /> Exporter
@@ -192,33 +201,55 @@ function DataTools() {
       </div>
       <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={doImport} />
       <Button variant="danger" onClick={doReset} className="w-full">
-        <Trash2 size={16} aria-hidden /> Tout réinitialiser
+        <Trash2 size={16} aria-hidden /> Tout effacer
       </Button>
       {msg && <Note tone={msg.tone}>{msg.text}</Note>}
     </>
   )
 }
 
+const FORM_LABELS = { phone: 'téléphone', tablet: 'tablette', desktop: 'ordinateur' }
+
+function About() {
+  const { form, orient } = useFormFactor()
+  const built = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long' }).format(new Date(__BUILD_DATE__))
+  return (
+    <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-[0.9375rem]">
+      <dt className="text-muted">Version</dt>
+      <dd>
+        {__APP_VERSION__}, du {built}
+      </dd>
+      <dt className="text-muted">Affichage</dt>
+      <dd>
+        Format {FORM_LABELS[form]}, {orient === 'landscape' ? 'en paysage' : 'en portrait'}
+      </dd>
+    </dl>
+  )
+}
+
 export default function Settings() {
   return (
     <>
-      <h1 className="mb-5 text-2xl font-bold">Réglages</h1>
-      <div className="space-y-6">
-        <Section title="Compte">
-          <Account />
+      <PageHeader lead="Tes" em="réglages" />
+      <div className="max-w-2xl space-y-8 desktop:max-w-6xl desktop:columns-2 desktop:gap-8 desktop:space-y-0 desktop:[&>*]:mb-8">
+        <Section title="Profil">
+          <Profile />
         </Section>
-        <Section title="Apparence">
-          <Appearance />
+        <Section title="Compte et synchronisation">
+          <Account />
         </Section>
         <Section title="Données">
           <DataTools />
         </Section>
         <Section title="Confidentialité">
-          <p className="text-sm text-slate-700 dark:text-slate-300">
-            Tes données sont privées : chaque compte ne voit que les siennes. Le propriétaire du projet Firebase peut
-            techniquement les consulter depuis la console (pas de chiffrement de bout en bout). Aucun outil de
-            statistiques ni de publicité.
+          <p className="text-[0.9375rem]">
+            Tes données sont rangées sur cet appareil et, une fois connecté, dans ton espace privé Firebase : chaque compte ne
+            voit que les siennes. Le propriétaire du projet Firebase peut techniquement les consulter depuis la console, car
+            elles ne sont pas chiffrées de bout en bout. Aucun outil de statistiques ni de publicité.
           </p>
+        </Section>
+        <Section title="À propos">
+          <About />
         </Section>
       </div>
     </>
