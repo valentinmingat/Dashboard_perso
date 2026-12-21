@@ -97,7 +97,7 @@ function DayLabel({ date, today }) {
     <div>
       <p>
         <span className={`font-serif text-xl ${isToday ? 'text-accent-ink italic' : ''}`}>{capitalize(formatWeekday(date))}</span>{' '}
-        <span className="text-sm text-muted">{formatShort(date)}</span>
+        <span className="text-sm whitespace-nowrap text-muted">{formatShort(date)}</span>
       </p>
       {isToday && <p className="text-sm font-medium text-accent-ink">Aujourd'hui</p>}
     </div>
@@ -182,7 +182,7 @@ export default function MealWeek({ route, recipes }) {
     <div>
       {toolbar}
       <div role="table" aria-label={`Repas de la semaine ${isoWeek(date)}`} className="rounded-card border border-line bg-card">
-        <div role="row" className="grid grid-cols-[8.5rem_minmax(0,1fr)_minmax(0,1fr)] gap-6 border-b border-line px-5 py-2.5 text-sm font-semibold text-muted desktop:grid-cols-[11rem_minmax(0,1fr)_minmax(0,1fr)]">
+        <div role="row" className="grid grid-cols-[9.5rem_minmax(0,1fr)_minmax(0,1fr)] gap-6 border-b border-line px-5 py-2.5 text-sm font-semibold text-muted desktop:grid-cols-[11rem_minmax(0,1fr)_minmax(0,1fr)]">
           <span role="columnheader">Jour</span>
           {SLOTS.map((s) => (
             <span key={s.id} role="columnheader">
@@ -194,7 +194,7 @@ export default function MealWeek({ route, recipes }) {
           <div
             key={d}
             role="row"
-            className={`group/row grid grid-cols-[8.5rem_minmax(0,1fr)_minmax(0,1fr)] items-start gap-6 border-b border-line/70 px-5 py-3 last:border-b-0 desktop:grid-cols-[11rem_minmax(0,1fr)_minmax(0,1fr)] ${
+            className={`group/row grid grid-cols-[9.5rem_minmax(0,1fr)_minmax(0,1fr)] items-start gap-6 border-b border-line/70 px-5 py-3 last:border-b-0 desktop:grid-cols-[11rem_minmax(0,1fr)_minmax(0,1fr)] ${
               d === today ? 'bg-accent-soft/45' : ''
             }`}
           >
